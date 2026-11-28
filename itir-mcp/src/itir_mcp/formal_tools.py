@@ -234,6 +234,13 @@ def get_formal_tools(
             if validate is None:
                 validate = importlib.import_module(
                     "agda_preflight.kernel_evidence_handoff").validate_kernel_handoff
+            domain_kwargs = {}
+            if trusted.get("domain_scope") == "slr-reciprocal-source-query-binding-v1":
+                if independent_domain_verifier is None or verified_receipt_writer is None:
+                    return _receipt_hold("independent-domain-verifier-required", {})
+                from .gwb_referee_adapter import certification_kwargs
+                # Reject foreign artifacts/demands before any kernel execution.
+                domain_kwargs = certification_kwargs(trusted, artifact, data)
             kernel = run(
                 artifact_resolution_receipt=artifact,
                 demand_ref=_required(data, "demand_ref"),
@@ -241,6 +248,7 @@ def get_formal_tools(
                 statement_digest=_required(data, "statement_digest"),
                 da51_address=data.get("da51_address"),
                 checker=data.get("checker"),
+                **domain_kwargs,
             )
             normalized = validate(kernel, artifact)
             handoff = {
