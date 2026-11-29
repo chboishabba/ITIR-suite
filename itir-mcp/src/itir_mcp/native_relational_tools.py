@@ -522,7 +522,7 @@ def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
                 or raw.get("transition_ref") != ref or raw.get("candidate_only") is not True
                 or raw.get("creates_semantic_authority") is not False):
             raise ToolExecutionError("Wrong or promotion-bearing revision receipt")
-    elif action in ("heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand"):
+    elif action in ("heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates"):
         # Operator owns the immutable artifact and its approved manifest digest.
         # Only bounded row/page coordinates are accepted from the caller.
         root = os.environ.get("ITIR_SLR_EVENT_PAGES_DIR")
@@ -541,6 +541,42 @@ def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
                     or raw.get("whole_source_absence_paid") is not False
                     or raw.get("writes_database") is not False):
                 raise ToolExecutionError("Wrong native event page index")
+        elif action == "heterogeneous_member_candidates":
+            side = payload.get("member_side")
+            index, offset, limit = (payload.get(k) for k in ("row_index", "candidate_offset", "candidate_limit"))
+            if (side not in ("wiki", "book") or type(index) is not int or not 0 <= index < (1 << 31)
+                    or type(offset) is not int or not 0 <= offset < (1 << 31)
+                    or type(limit) is not int or not 1 <= limit <= 64):
+                raise ToolInputError("Expected bounded member side, index, offset and limit")
+            raw = _native(["relational-family", "inspect-heterogeneous-member-candidates",
+                           root, expected, side, str(index), str(offset), str(limit)])
+            rows, total, member = (raw.get(k) for k in ("rows", "candidate_count", "member"))
+            if (raw.get("schema") != "slr.heterogeneous-member-candidates.v1"
+                    or raw.get("manifest_sha256") != expected or raw.get("side") != side
+                    or type(raw.get("member_index")) is not int or raw["member_index"] != index
+                    or type(raw.get("offset")) is not int or raw["offset"] != offset
+                    or type(total) is not int or not offset <= total
+                    or not isinstance(rows, list) or len(rows) != min(limit, total-offset)
+                    or not isinstance(member, dict) or not isinstance(member.get("member_ref"), str)
+                    or not member["member_ref"] or not isinstance(raw.get("feature_group_witnesses"), list)
+                    or raw.get("complete_recorded_feature_partner_union") is not True
+                    or any(raw.get(k) is not False for k in ("semantic_absence_paid",
+                        "semantic_alignment_paid", "identity_paid", "writes_database"))
+                    or "next_offset" not in raw
+                    or raw["next_offset"] != (offset+len(rows) if offset+len(rows)<total else None)):
+                raise ToolExecutionError("Wrong native candidate union page")
+            previous = -1
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise ToolExecutionError("Invalid native candidate row")
+                i, ref, original = (row.get(k) for k in
+                    ("opposite_member_index", "opposite_member_ref", "original"))
+                if (type(i) is not int or i <= previous or not isinstance(ref, str) or not ref
+                        or not isinstance(original, dict) or original.get("member_ref") != ref
+                        or row.get("indexed_member_ref") != (member["member_ref"] if side=="wiki" else ref)
+                        or row.get("other_relation_ref") != (ref if side=="wiki" else member["member_ref"])):
+                    raise ToolExecutionError("Native member inverse mismatch")
+                previous = i
         elif action == "heterogeneous_event_page":
             lane = _coordinate(payload, "page_lane")
             page = payload.get("page_index")
@@ -678,11 +714,14 @@ def get_native_relational_tools():
         title="Inspect native SLR informational comparison",
         description="Reopen native family, recorded syntax parity, local candidate research, source-exact investigation, Mabo formal demands, research frontier, revision or relation coordinates; read only.",
         input_schema={"type": "object", "properties": {
-            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand"]},
+            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates"]},
             "demand_id": {"type": "integer", "minimum": 1},
             "page_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "row_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "page_lane": {"type": "string"},
+            "member_side": {"enum": ["wiki", "book"]},
+            "candidate_offset": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+            "candidate_limit": {"type": "integer", "minimum": 1, "maximum": 64},
             "pair_evidence": {"type": "array", "maxItems": 45, "items": {
                 "type": "object", "additionalProperties": False,
                 "properties": {k: {"type": "string"} for k in (

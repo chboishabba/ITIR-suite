@@ -388,3 +388,35 @@ def test_event_page_reads_operator_bound_manifest_and_refuses_foreign_rows(monke
     receipt["manifest_sha256"] = "b" * 64
     with pytest.raises(ToolExecutionError):
         native.inspect_relational_family(request)
+
+
+def test_member_candidates_preserve_native_bidirectional_inverse(monkeypatch, tmp_path):
+    digest = "a"*64
+    monkeypatch.setenv("ITIR_SLR_EVENT_PAGES_DIR", str(tmp_path))
+    monkeypatch.setenv("ITIR_SLR_EVENT_MANIFEST_SHA256", digest)
+    request = {"action": "heterogeneous_member_candidates", "member_side": "book",
+               "row_index": 8, "candidate_offset": 0, "candidate_limit": 1}
+    receipt = {"schema": "slr.heterogeneous-member-candidates.v1", "manifest_sha256": digest,
+               "side": "book", "member_index": 8, "offset": 0, "candidate_count": 2,
+               "member": {"member_ref": "b8"}, "feature_group_witnesses": [],
+               "rows": [{"opposite_member_index": 3, "opposite_member_ref": "w3",
+                         "indexed_member_ref": "w3", "other_relation_ref": "b8",
+                         "original": {"member_ref": "w3"}}], "next_offset": 1,
+               "complete_recorded_feature_partner_union": True, "candidate_only": True,
+               **{k: False for k in ("semantic_absence_paid", "semantic_alignment_paid",
+                                    "identity_paid", "writes_database", "world_truth_paid")}}
+    def read(args):
+        assert args == ["relational-family", "inspect-heterogeneous-member-candidates",
+                        str(tmp_path), digest, "book", "8", "0", "1"]
+        return receipt
+    monkeypatch.setattr(native, "_native", read)
+    assert native.inspect_relational_family(request)["native_receipt"] is receipt
+    with pytest.raises(ToolInputError):
+        native.inspect_relational_family({**request, "candidate_limit": 65})
+    receipt["rows"][0]["other_relation_ref"] = "foreign"
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(request)
+    receipt["rows"][0]["other_relation_ref"] = "b8"
+    receipt["identity_paid"] = True
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(request)
