@@ -515,6 +515,86 @@ def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
                 or any(x["residual_ref"] not in open_ids
                        or x.get("candidate_only") is not True for x in hypotheses)):
             raise ToolExecutionError("Native research frontier inverse or hypothesis mismatch")
+    elif action in ("family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading"):
+        family, query, encoded, _ = _view_evidence_request(payload)
+        mode = {"family_closure": "inspect-family-closure",
+                "family_name_routes": "inspect-family-name-routes",
+                "family_protected_reading": "inspect-family-protected-reading",
+                "expand_family_protected_reading": "expand-family-protected-reading"}[action]
+        args = ["relational-family", mode, family, query, encoded]
+        def digest(v):
+            return (isinstance(v, str) and len(v) == 71 and v.startswith("sha256:")
+                    and all(c in "0123456789abcdef" for c in v[7:]))
+        selector = expected = None
+        if action in ("family_protected_reading", "expand_family_protected_reading"):
+            selector = _coordinate(payload, "selector_ref")
+            args.append(selector)
+        if action == "expand_family_protected_reading":
+            expected = _coordinate(payload, "binding_digest")
+            if not digest(expected):
+                raise ToolInputError("Exact current protected reading digest required")
+            args.append(expected)
+        raw = _native(args)
+        if raw.get("candidate_only") is not True or raw.get("writes_database") is not False:
+            raise ToolExecutionError("Promotion-bearing closure receipt")
+        if selector is not None:
+            body = raw.get("protected_reading")
+            if (not digest(raw.get("binding_digest")) or not isinstance(body, dict)
+                    or body.get("schema") != "slr.family-protected-reading.v1"
+                    or body.get("selector_ref") != selector
+                    or body.get("family_ref") != family or body.get("query_ref") != query
+                    or not digest(body.get("closure_scope_digest"))
+                    or body.get("candidate_only") is not True
+                    or body.get("all_original_rows_retained") is not True
+                    or body.get("exact_expansion_verified") is not True
+                    or type(body.get("semantic_omission_count")) is not int
+                    or body["semantic_omission_count"] != 0
+                    or any(body.get(k) is not False for k in (
+                        "consumer_sufficiency_paid", "world_truth_paid", "writes_database"))):
+                raise ToolExecutionError("Foreign or lossy protected reading")
+            if expected is not None and (raw.get("schema") != "slr.family-protected-reading-expanded.v1"
+                    or raw.get("binding_digest") != expected or raw.get("exact_current_replay") is not True
+                    or not isinstance(raw.get("original_view"), dict)):
+                raise ToolExecutionError("Stale or foreign protected reading expansion")
+        else:
+            if (raw.get("family_ref") != family or raw.get("query_ref") != query
+                    or raw.get("identity_paid") is not False or raw.get("world_truth_paid") is not False
+                    or raw.get("all_recorded_residuals_retained") is not True):
+                raise ToolExecutionError("Foreign or incomplete native closure")
+            if action == "family_closure":
+                rows = raw.get("review_rows")
+                if (raw.get("schema") != "slr.family-closure.v1"
+                        or not digest(raw.get("scope_digest")) or not isinstance(rows, list)
+                        or raw.get("formal_consumer_equivalence_paid") is not False
+                        or raw.get("all_source_occurrences_protected_from_omission") is not True
+                        or raw.get("semantic_omission_count") != 0):
+                    raise ToolExecutionError("Invalid native closure envelope")
+                refs = []
+                for row in rows:
+                    orbit = row.get("orbit") if isinstance(row, dict) else None
+                    members = orbit.get("members") if isinstance(orbit, dict) else None
+                    if not isinstance(members, list) or not members:
+                        raise ToolExecutionError("Invalid native orbit envelope")
+                    for member in members:
+                        if not isinstance(member, dict) or not isinstance(member.get("residual_ref"), str):
+                            raise ToolExecutionError("Missing native residual coordinate")
+                        refs.append(member["residual_ref"])
+                if (len(set(refs)) != len(refs) or raw.get("residual_occurrence_count") != len(refs)
+                        or raw.get("orbit_count") != len(rows)):
+                    raise ToolExecutionError("Native closure occurrence accounting mismatch")
+            else:
+                rows = raw.get("residual_dispositions")
+                if (raw.get("schema") != "slr.family-name-route-plan.v1"
+                        or not digest(raw.get("plan_digest"))
+                        or not digest(raw.get("closure_scope_digest"))
+                        or not isinstance(rows, list)
+                        or not isinstance(raw.get("candidate_routes"), list)
+                        or raw.get("provider_acquisition_executed") is not False
+                        or raw.get("semantic_absence_paid") is not False
+                        or any(not isinstance(r, dict) or not isinstance(r.get("residual_ref"), str) for r in rows)):
+                    raise ToolExecutionError("Invalid native route plan envelope")
+                if len({r["residual_ref"] for r in rows}) != len(rows):
+                    raise ToolExecutionError("Duplicate native residual disposition")
     elif action == "revision":
         ref = _coordinate(payload, "transition_ref")
         raw = _native(["relational-family", "inspect-revision", ref])
@@ -714,7 +794,7 @@ def get_native_relational_tools():
         title="Inspect native SLR informational comparison",
         description="Reopen native family, recorded syntax parity, local candidate research, source-exact investigation, Mabo formal demands, research frontier, revision or relation coordinates; read only.",
         input_schema={"type": "object", "properties": {
-            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates"]},
+            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading"]},
             "demand_id": {"type": "integer", "minimum": 1},
             "page_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "row_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
@@ -730,7 +810,7 @@ def get_native_relational_tools():
                 "required": ["left_selector_ref", "right_selector_ref", "evidence_ref",
                              "repo", "sha", "path", "canonical_thread_id"]}},
             "batch_refs": {"type": "array", "items": {"type": "string"}, "maxItems": 4096},
-            **{k: {"type": "string"} for k in ("family_ref", "query_ref", "capsule_digest", "transition_ref", "obligation_ref",
+            **{k: {"type": "string"} for k in ("family_ref", "query_ref", "capsule_digest", "binding_digest", "selector_ref", "transition_ref", "obligation_ref",
                "numeric_run_ref", "document_ref", "snapshot_ref", "packet_sha256", "relation_type",
                "source_sha256", "consumer_axis", "source_revision_ref", "consumer_ref")},
         }, "additionalProperties": False},
