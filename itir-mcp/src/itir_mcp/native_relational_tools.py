@@ -522,6 +522,60 @@ def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
                 or raw.get("transition_ref") != ref or raw.get("candidate_only") is not True
                 or raw.get("creates_semantic_authority") is not False):
             raise ToolExecutionError("Wrong or promotion-bearing revision receipt")
+    elif action in ("heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand"):
+        # Operator owns the immutable artifact and its approved manifest digest.
+        # Only bounded row/page coordinates are accepted from the caller.
+        root = os.environ.get("ITIR_SLR_EVENT_PAGES_DIR")
+        expected = os.environ.get("ITIR_SLR_EVENT_MANIFEST_SHA256")
+        if (not root or not Path(root).is_absolute() or not Path(root).is_dir()
+                or not expected or len(expected) != 64
+                or any(c not in "0123456789abcdef" for c in expected)):
+            raise ToolExecutionError("Configure operator-owned event page directory and manifest SHA256")
+        if action == "heterogeneous_event_page_index":
+            raw = _native(["relational-family", "inspect-heterogeneous-page-manifest", root, expected])
+            if (raw.get("schema") != "slr.heterogeneous-overlap-page-index.v1"
+                    or raw.get("manifest_sha256") != expected
+                    or raw.get("page_rows") != 64
+                    or not isinstance(raw.get("lane_counts"), dict)
+                    or not isinstance(raw.get("summary"), dict)
+                    or raw.get("whole_source_absence_paid") is not False
+                    or raw.get("writes_database") is not False):
+                raise ToolExecutionError("Wrong native event page index")
+        elif action == "heterogeneous_event_page":
+            lane = _coordinate(payload, "page_lane")
+            page = payload.get("page_index")
+            if lane not in ("wiki-members", "book-members", "feature-groups", "book-factor-batches",
+                            "wiki-occurrences", "book-occurrences", "wiki-unmatched", "book-unmatched",
+                            "mp-scores", "participant-demands", "source-name-demands", "name-incidence",
+                            "participant-incidence", "unrepresented-regions"):
+                raise ToolInputError("Unknown event page lane")
+            if type(page) is not int or not 0 <= page < (1 << 31):
+                raise ToolInputError("Expected bounded event page index")
+            raw = _native(["relational-family", "read-heterogeneous-page", root, expected, lane, str(page)])
+            rows = raw.get("rows")
+            if (raw.get("schema") != "slr.heterogeneous-overlap-page.v1"
+                    or raw.get("manifest_sha256") != expected or raw.get("lane") != lane
+                    or raw.get("page") != page or raw.get("start_index") != 64 * page
+                    or not isinstance(rows, list) or not 0 < len(rows) <= 64
+                    or raw.get("row_count") != len(rows)):
+                raise ToolExecutionError("Wrong native event page coordinate")
+        else:
+            index = payload.get("row_index")
+            if type(index) is not int or not 0 <= index < (1 << 31):
+                raise ToolInputError("Expected bounded source name row index")
+            raw = _native(["relational-family", "read-heterogeneous-name-demand", root, expected, str(index)])
+            demands = raw.get("demands")
+            if (raw.get("schema") != "slr.original-source-name-demands.v1"
+                    or raw.get("original_overlap_manifest_sha256") != expected
+                    or raw.get("selected_original_demand_index") != index
+                    or raw.get("all_original_demands_included") is not False
+                    or not isinstance(demands, list) or len(demands) != 1
+                    or raw.get("identity_paid") is not False
+                    or raw.get("provider_acquisition_executed") is not False
+                    or raw.get("writes_database") is not False):
+                raise ToolExecutionError("Wrong native source name demand")
+        if raw.get("candidate_only") is not True or raw.get("world_truth_paid") is not False:
+            raise ToolExecutionError("Promotion-bearing event page")
     elif action == "heterogeneous_event_review":
         # Operator-owned indexed receipt path; never accept a caller file path.
         indexed = os.environ.get("ITIR_SLR_INDEXED_REVIEW_RECEIPT")
@@ -624,8 +678,11 @@ def get_native_relational_tools():
         title="Inspect native SLR informational comparison",
         description="Reopen native family, recorded syntax parity, local candidate research, source-exact investigation, Mabo formal demands, research frontier, revision or relation coordinates; read only.",
         input_schema={"type": "object", "properties": {
-            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review"]},
+            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand"]},
             "demand_id": {"type": "integer", "minimum": 1},
+            "page_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+            "row_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+            "page_lane": {"type": "string"},
             "pair_evidence": {"type": "array", "maxItems": 45, "items": {
                 "type": "object", "additionalProperties": False,
                 "properties": {k: {"type": "string"} for k in (

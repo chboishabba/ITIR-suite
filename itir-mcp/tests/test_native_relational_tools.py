@@ -365,3 +365,26 @@ def test_context_capsule_preserves_held_pairs_and_requires_current_digest(monkey
     expanded["exact_current_replay"] = False
     with pytest.raises(ToolExecutionError):
         native.inspect_relational_family(request)
+
+
+def test_event_page_reads_operator_bound_manifest_and_refuses_foreign_rows(monkeypatch, tmp_path):
+    digest = "a" * 64
+    monkeypatch.setenv("ITIR_SLR_EVENT_PAGES_DIR", str(tmp_path))
+    monkeypatch.setenv("ITIR_SLR_EVENT_MANIFEST_SHA256", digest)
+    request = {"action": "heterogeneous_event_page", "page_lane": "book-members", "page_index": 2}
+    receipt = {"schema": "slr.heterogeneous-overlap-page.v1", "manifest_sha256": digest,
+               "lane": "book-members", "page": 2, "start_index": 128, "row_count": 1,
+               "rows": [{"original": {"role_inverse": []}}],
+               "candidate_only": True, "world_truth_paid": False}
+    def read(args):
+        assert args == ["relational-family", "read-heterogeneous-page", str(tmp_path), digest, "book-members", "2"]
+        return receipt
+    monkeypatch.setattr(native, "_native", read)
+    assert native.inspect_relational_family(request)["native_receipt"] is receipt
+    with pytest.raises(ToolInputError):
+        native.inspect_relational_family({**request, "page_lane": "../base"})
+    with pytest.raises(ToolInputError):
+        native.inspect_relational_family({**request, "page_index": True})
+    receipt["manifest_sha256"] = "b" * 64
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(request)
