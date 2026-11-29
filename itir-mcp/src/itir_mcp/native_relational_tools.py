@@ -522,6 +522,23 @@ def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
                 or raw.get("transition_ref") != ref or raw.get("candidate_only") is not True
                 or raw.get("creates_semantic_authority") is not False):
             raise ToolExecutionError("Wrong or promotion-bearing revision receipt")
+    elif action == "heterogeneous_event_review":
+        # Operator-owned indexed receipt path; never accept a caller file path.
+        indexed = os.environ.get("ITIR_SLR_INDEXED_REVIEW_RECEIPT")
+        if not indexed or not Path(indexed).is_absolute() or not Path(indexed).is_file():
+            raise ToolExecutionError("Configure ITIR_SLR_INDEXED_REVIEW_RECEIPT")
+        keys = ("consumer_ref", "numeric_run_ref", "document_ref", "snapshot_ref", "packet_sha256")
+        values = [_coordinate(payload, k) for k in keys]
+        raw = _native(["relational-family", "inspect-heterogeneous-usability", indexed, *values])
+        right = raw.get("right_source")
+        if (raw.get("schema") != "slr.heterogeneous-event-review.v1"
+                or raw.get("consumer_ref") != values[0] or not isinstance(right, dict)
+                or any(right.get(k) != v for k, v in zip(keys[1:], values[1:]))
+                or raw.get("candidate_only") is not True
+                or any(raw.get(k) is not False for k in (
+                    "whole_source_absence_paid", "semantic_precision_paid", "world_truth_paid", "writes_database"))
+                or not isinstance(raw.get("usability_samples"), dict)):
+            raise ToolExecutionError("Wrong or promotion-bearing event review")
     elif action == "original_relations":
         keys = ("numeric_run_ref", "document_ref", "snapshot_ref", "packet_sha256", "relation_type")
         values = [_coordinate(payload, k) for k in keys]
@@ -607,7 +624,7 @@ def get_native_relational_tools():
         title="Inspect native SLR informational comparison",
         description="Reopen native family, recorded syntax parity, local candidate research, source-exact investigation, Mabo formal demands, research frontier, revision or relation coordinates; read only.",
         input_schema={"type": "object", "properties": {
-            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier"]},
+            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review"]},
             "demand_id": {"type": "integer", "minimum": 1},
             "pair_evidence": {"type": "array", "maxItems": 45, "items": {
                 "type": "object", "additionalProperties": False,
@@ -619,7 +636,7 @@ def get_native_relational_tools():
             "batch_refs": {"type": "array", "items": {"type": "string"}, "maxItems": 4096},
             **{k: {"type": "string"} for k in ("family_ref", "query_ref", "capsule_digest", "transition_ref", "obligation_ref",
                "numeric_run_ref", "document_ref", "snapshot_ref", "packet_sha256", "relation_type",
-               "source_sha256", "consumer_axis", "source_revision_ref")},
+               "source_sha256", "consumer_axis", "source_revision_ref", "consumer_ref")},
         }, "additionalProperties": False},
         read_only=True,
     ), inspect_relational_family)]
