@@ -480,3 +480,43 @@ def test_source_state_capsule_thin_native_read_verify_expand(monkeypatch):
         native.inspect_relational_family(expansion)
     with pytest.raises(ToolInputError):
         native.inspect_relational_family({**expansion, "window_ordinal": True})
+
+
+def test_operator_history_is_opt_in_and_native_read_only(monkeypatch):
+    digest = "sha256:" + "a" * 64
+    req = {"action": "operator_history", "family_ref": "f", "archive_sha256": digest}
+    monkeypatch.delenv("ITIR_SLR_ALLOW_OPERATOR_HISTORY", raising=False)
+    monkeypatch.setattr(native, "_native", lambda _: pytest.fail("history disabled"))
+    with pytest.raises(ToolInputError):
+        native.inspect_relational_family(req)
+    monkeypatch.setenv("ITIR_SLR_ALLOW_OPERATOR_HISTORY", "1")
+    receipt = {"archive_sha256": digest, "exact_archived_readback": True,
+               "current_frontier_checked": False, "historical_authority_reactivated": False,
+               "promotion_authorized": False, "writes_database": False,
+               "archive": {"schema": "slr.operator-history.v1", "family_ref": "f",
+                           "historical_authority_reactivated": False, "promotion_authorized": False}}
+    def load(args):
+        assert args == ["relational-family", "reopen-operator-history", "f", digest]
+        return receipt
+    monkeypatch.setattr(native, "_native", load)
+    assert native.inspect_relational_family(req)["native_receipt"] is receipt
+    receipt["archive"]["family_ref"] = "foreign"
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(req)
+
+
+def test_operator_workbench_is_native_read_only(monkeypatch):
+    view = {"schema": "slr.operator-family-workbench.v1", "family_ref": "f", "query_ref": "q",
+            **{k: False for k in ("creates_semantic_authority", "world_truth_paid",
+                "legal_sufficiency_paid", "source_independence_paid", "coverage_omission_established",
+                "writes_database")}}
+    receipt = {"workbench": view}
+    def load(args):
+        assert args == ["relational-family", "inspect-operator-family-workbench", "f", "q", "[]"]
+        return receipt
+    monkeypatch.setattr(native, "_native", load)
+    req = {"action": "operator_family_workbench", "family_ref": "f", "query_ref": "q"}
+    assert native.inspect_relational_family(req)["native_receipt"] is receipt
+    view["world_truth_paid"] = True
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(req)

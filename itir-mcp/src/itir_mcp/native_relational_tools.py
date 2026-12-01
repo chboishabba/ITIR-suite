@@ -444,6 +444,51 @@ def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
         raw = _inspect_query_context(payload, action == "expand_query_context_capsule")
     elif action == "licensed_view_cohort":
         raw = _inspect_licensed_view_cohort(payload)
+    elif action == "operator_family_workbench":
+        family, query, encoded, _ = _view_evidence_request(payload)
+        raw = _native(["relational-family", "inspect-operator-family-workbench", family, query, encoded])
+        view = raw.get("workbench")
+        if (not isinstance(view, dict)
+                or view.get("schema") != "slr.operator-family-workbench.v1"
+                or view.get("family_ref") != family or view.get("query_ref") != query
+                or any(view.get(k) is not False for k in (
+                    "creates_semantic_authority", "world_truth_paid", "legal_sufficiency_paid",
+                    "source_independence_paid", "coverage_omission_established", "writes_database"))):
+            raise ToolExecutionError("Wrong or promotion-bearing native workbench")
+    elif action in ("operator_history_index", "operator_history"):
+        # Historical access is an explicit local deployment capability;
+        # request payload cannot enable it or select the native executable.
+        if os.environ.get("ITIR_SLR_ALLOW_OPERATOR_HISTORY") != "1":
+            raise ToolInputError("Native historical readback not enabled by operator")
+        family = _coordinate(payload, "family_ref")
+        if action == "operator_history_index":
+            after = payload.get("history_after", "")
+            limit = payload.get("history_limit", 20)
+            if (not isinstance(after, str) or len(after) > 71 or "\x00" in after
+                    or type(limit) is not int or not 1 <= limit <= 100):
+                raise ToolInputError("Invalid bounded history page coordinates")
+            raw = _native(["relational-family", "list-operator-history", family, after, str(limit)])
+            if (raw.get("schema") != "slr.operator-history-index.v1"
+                    or raw.get("family_ref") != family or not isinstance(raw.get("entries"), list)
+                    or len(raw["entries"]) > limit):
+                raise ToolExecutionError("Wrong native history index")
+        else:
+            digest = _coordinate(payload, "archive_sha256")
+            if (len(digest) != 71 or not digest.startswith("sha256:")
+                    or any(ch not in "0123456789abcdef" for ch in digest[7:])):
+                raise ToolInputError("Expected native archive SHA256")
+            raw = _native(["relational-family", "reopen-operator-history", family, digest])
+            body = raw.get("archive")
+            if (raw.get("archive_sha256") != digest or not isinstance(body, dict)
+                    or body.get("schema") != "slr.operator-history.v1" or body.get("family_ref") != family
+                    or raw.get("exact_archived_readback") is not True
+                    or raw.get("current_frontier_checked") is not False
+                    or body.get("historical_authority_reactivated") is not False
+                    or body.get("promotion_authorized") is not False):
+                raise ToolExecutionError("Wrong native historical archive")
+        if any(raw.get(k) is not False for k in (
+                "historical_authority_reactivated", "promotion_authorized", "writes_database")):
+            raise ToolExecutionError("Promotion-bearing historical readback")
     elif action == "family":
         ref = _coordinate(payload, "family_ref")
         raw = _native(["relational-family", "inspect", ref])
@@ -861,8 +906,11 @@ def get_native_relational_tools():
         title="Inspect native SLR informational comparison",
         description="Reopen native family, recorded syntax parity, local candidate research, source-exact investigation, Mabo formal demands, research frontier, revision or relation coordinates; read only.",
         input_schema={"type": "object", "properties": {
-            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading", "source_state_capsule", "verify_source_state_capsule", "expand_source_state_capsule"]},
+            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading", "source_state_capsule", "verify_source_state_capsule", "expand_source_state_capsule", "operator_family_workbench", "operator_history_index", "operator_history"]},
             "demand_id": {"type": "integer", "minimum": 1},
+            "history_after": {"type": "string"},
+            "history_limit": {"type": "integer", "minimum": 1, "maximum": 100},
+            "archive_sha256": {"type": "string"},
             "window_ordinal": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "page_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "row_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
