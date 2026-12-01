@@ -369,9 +369,76 @@ def _inspect_signed_query_frontier(payload: Mapping[str, Any]) -> dict[str, Any]
     return raw
 
 
+def _inspect_source_state_capsule(payload: Mapping[str, Any], action: str) -> dict[str, Any]:
+    """Thin native transport: no Python digest, proof, or routing semantics."""
+    keys = ("routing_sha256", "source_revision_ref", "parser_run_ref",
+            "consumer_ref", "obligation_ref")
+    coords = [_coordinate(payload, key) for key in keys]
+    expected = dict(zip(keys, coords))
+    command = {"source_state_capsule": "inspect-native-report-state-capsule",
+               "verify_source_state_capsule": "verify-native-report-state-capsule",
+               "expand_source_state_capsule": "expand-native-report-state-capsule"}[action]
+    args = ["numeric-pnf-native", command, *coords]
+    if action != "source_state_capsule":
+        pin = _coordinate(payload, "capsule_digest")
+        frontier = _coordinate(payload, "frontier_revision")
+        args.extend((pin, frontier))
+    if action == "expand_source_state_capsule":
+        ordinal = payload.get("window_ordinal")
+        if type(ordinal) is not int or not 0 <= ordinal < (1 << 31):
+            raise ToolInputError("Expected bounded original window ordinal")
+        args.append(str(ordinal))
+    raw = _native(args)
+    if (raw.get("single_read_only_transaction") is not True
+            or any(raw.get(k) is not False for k in (
+                "global_frontier_revision_paid", "promotion_authorized", "writes_database"))):
+        raise ToolExecutionError("Invalid or promotion-bearing native source capsule")
+    if action == "expand_source_state_capsule":
+        if (raw.get("schema") != "slr.scoped-state-capsule-expanded-window.v1"
+                or any(raw.get(k) != v for k, v in expected.items())
+                or raw.get("capsule_sha256") != pin
+                or raw.get("active_scoped_frontier_revision") != frontier
+                or raw.get("window_ordinal") != ordinal
+                or raw.get("original_window_digest_verified") is not True
+                or raw.get("exact_current_scoped_replay") is not True
+                or raw.get("world_truth_paid") is not False
+                or not isinstance(raw.get("original_input"), dict)):
+            raise ToolExecutionError("Wrong or stale original capsule expansion")
+        return raw
+    body, trigger = raw.get("capsule"), raw.get("trigger")
+    h = body.get("header") if isinstance(body, dict) else None
+    if (raw.get("schema") != "slr.scoped-state-capsule-envelope.v1"
+            or not isinstance(body, dict) or not isinstance(trigger, dict)
+            or not isinstance(h, dict)
+            or body.get("routing_sha256") != coords[0]
+            or any(h.get(k) != v for k, v in zip(keys[1:4], coords[1:4]))
+            or body.get("protocol_version") != "slr.scoped-state-capsule.v1"
+            or body.get("scoped_open_obligations_retained") is not True
+            or body.get("all_original_windows_retained") is not True
+            or any(body.get(k) is not False for k in (
+                "transcript_bodies_copied", "global_protection_inventory_complete",
+                "semantic_omission_authorized", "world_truth_paid"))
+            or trigger.get("protocol_version") != body.get("protocol_version")
+            or trigger.get("obligation_ref") != coords[-1]
+            or trigger.get("capsule_sha256") != raw.get("capsule_sha256")
+            or trigger.get("frontier_revision") != raw.get("active_scoped_frontier_revision")
+            or not all(isinstance(raw.get(k), str) and raw[k].startswith("sha256:")
+                       and len(raw[k]) == 71 for k in (
+                           "capsule_sha256", "active_scoped_frontier_revision"))):
+        raise ToolExecutionError("Foreign native scoped capsule")
+    if action == "verify_source_state_capsule" and (
+            raw.get("capsule_sha256") != pin
+            or raw.get("active_scoped_frontier_revision") != frontier
+            or raw.get("expected_scoped_frontier_matches") is not True):
+        raise ToolExecutionError("Native scoped capsule is stale")
+    return raw
+
+
 def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
     action = payload.get("action", "family")
-    if action == "signed_query_frontier":
+    if action in ("source_state_capsule", "verify_source_state_capsule", "expand_source_state_capsule"):
+        raw = _inspect_source_state_capsule(payload, action)
+    elif action == "signed_query_frontier":
         raw = _inspect_signed_query_frontier(payload)
     elif action in ("query_context_capsule", "expand_query_context_capsule"):
         raw = _inspect_query_context(payload, action == "expand_query_context_capsule")
@@ -794,8 +861,9 @@ def get_native_relational_tools():
         title="Inspect native SLR informational comparison",
         description="Reopen native family, recorded syntax parity, local candidate research, source-exact investigation, Mabo formal demands, research frontier, revision or relation coordinates; read only.",
         input_schema={"type": "object", "properties": {
-            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading"]},
+            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading", "source_state_capsule", "verify_source_state_capsule", "expand_source_state_capsule"]},
             "demand_id": {"type": "integer", "minimum": 1},
+            "window_ordinal": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "page_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "row_index": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "page_lane": {"type": "string"},
@@ -812,7 +880,8 @@ def get_native_relational_tools():
             "batch_refs": {"type": "array", "items": {"type": "string"}, "maxItems": 4096},
             **{k: {"type": "string"} for k in ("family_ref", "query_ref", "capsule_digest", "binding_digest", "selector_ref", "transition_ref", "obligation_ref",
                "numeric_run_ref", "document_ref", "snapshot_ref", "packet_sha256", "relation_type",
-               "source_sha256", "consumer_axis", "source_revision_ref", "consumer_ref")},
+               "source_sha256", "consumer_axis", "source_revision_ref", "consumer_ref",
+               "routing_sha256", "parser_run_ref", "frontier_revision")},
         }, "additionalProperties": False},
         read_only=True,
     ), inspect_relational_family)]

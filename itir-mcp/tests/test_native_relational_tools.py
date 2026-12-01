@@ -420,3 +420,63 @@ def test_member_candidates_preserve_native_bidirectional_inverse(monkeypatch, tm
     receipt["identity_paid"] = True
     with pytest.raises(ToolExecutionError):
         native.inspect_relational_family(request)
+
+
+def test_source_state_capsule_thin_native_read_verify_expand(monkeypatch):
+    import copy
+    pin, frontier = "sha256:" + "a"*64, "sha256:" + "b"*64
+    request = {"action": "source_state_capsule", "routing_sha256": "r",
+               "source_revision_ref": "s", "parser_run_ref": "p",
+               "consumer_ref": "c", "obligation_ref": "o"}
+    flags = {"single_read_only_transaction": True, "global_frontier_revision_paid": False,
+             "promotion_authorized": False, "writes_database": False}
+    envelope = {"schema": "slr.scoped-state-capsule-envelope.v1", **flags,
+                "capsule_sha256": pin, "active_scoped_frontier_revision": frontier,
+                "capsule": {"protocol_version": "slr.scoped-state-capsule.v1",
+                            "routing_sha256": "r", "header": {"source_revision_ref": "s",
+                            "parser_run_ref": "p", "consumer_ref": "c"},
+                            "scoped_open_obligations_retained": True, "all_original_windows_retained": True,
+                            **{k: False for k in ("transcript_bodies_copied",
+                               "global_protection_inventory_complete", "semantic_omission_authorized", "world_truth_paid")}},
+                "trigger": {"protocol_version": "slr.scoped-state-capsule.v1",
+                            "capsule_sha256": pin, "frontier_revision": frontier, "obligation_ref": "o"}}
+    def inspect(args):
+        assert args == ["numeric-pnf-native", "inspect-native-report-state-capsule", "r", "s", "p", "c", "o"]
+        return envelope
+    monkeypatch.setattr(native, "_native", inspect)
+    assert native.inspect_relational_family(request)["native_receipt"] is envelope
+    bad = copy.deepcopy(envelope)
+    bad["capsule"]["header"]["consumer_ref"] = "foreign"
+    monkeypatch.setattr(native, "_native", lambda _: bad)
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(request)
+    verify = {**request, "action": "verify_source_state_capsule",
+              "capsule_digest": pin, "frontier_revision": frontier}
+    envelope["expected_scoped_frontier_matches"] = True
+    def read(args):
+        assert args == ["numeric-pnf-native", "verify-native-report-state-capsule",
+                        "r", "s", "p", "c", "o", pin, frontier]
+        return envelope
+    monkeypatch.setattr(native, "_native", read)
+    assert native.inspect_relational_family(verify)["native_receipt"] is envelope
+    envelope["expected_scoped_frontier_matches"] = False
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(verify)
+    expansion = {**verify, "action": "expand_source_state_capsule", "window_ordinal": 2}
+    result = {"schema": "slr.scoped-state-capsule-expanded-window.v1", **flags,
+              **{k: v for k, v in request.items() if k != "action"},
+              "capsule_sha256": pin, "active_scoped_frontier_revision": frontier,
+              "window_ordinal": 2, "original_window_digest_verified": True,
+              "exact_current_scoped_replay": True, "world_truth_paid": False,
+              "original_input": {}}
+    def expand(args):
+        assert args == ["numeric-pnf-native", "expand-native-report-state-capsule",
+                        "r", "s", "p", "c", "o", pin, frontier, "2"]
+        return result
+    monkeypatch.setattr(native, "_native", expand)
+    assert native.inspect_relational_family(expansion)["native_receipt"] is result
+    result["original_window_digest_verified"] = False
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(expansion)
+    with pytest.raises(ToolInputError):
+        native.inspect_relational_family({**expansion, "window_ordinal": True})
