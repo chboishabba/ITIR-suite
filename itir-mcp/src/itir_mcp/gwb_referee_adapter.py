@@ -9,6 +9,9 @@ import subprocess
 from collections.abc import Mapping
 
 THEOREM_PATH = "DASHI/output-final_aristotle/RequestProject/Slr/GwbMultilingualOffice.lean"
+ROOT_THEOREM_PATH = "DASHI/output-final_aristotle/RequestProject/Slr/GwbFamilyClosure.lean"
+ROOT_QUERY = "query:gwb:recorded-head-root:v1"
+OFFICE_QUERIES = {"query:gwb:office-years:v1", "query:gwb:office-days:v1"}
 SCOPE = "slr-reciprocal-source-query-binding-v1"
 
 def require(ok, reason):
@@ -37,8 +40,12 @@ def plan(trusted, artifact, data):
     cfg = trusted.get("gwb_pair")
     require(isinstance(cfg, Mapping), "trusted pair plan unavailable")
     root = Path(cfg["lean_root"]).resolve(strict=True)
-    theorem = within(root, THEOREM_PATH)
-    require(trusted["path"] == THEOREM_PATH, "unexpected golden theorem artifact")
+    query = cfg.get("query_ref")
+    require(query == ROOT_QUERY or query in OFFICE_QUERIES,
+            "unsupported trusted query")
+    theorem_path = ROOT_THEOREM_PATH if query == ROOT_QUERY else THEOREM_PATH
+    theorem = within(root, theorem_path)
+    require(trusted["path"] == theorem_path, "unexpected golden theorem artifact")
     require(data["demand_ref"] == cfg["demand_ref"]
             and data["obligation_ref"] == cfg["obligation_ref"]
             and data["statement_digest"] == cfg["statement_digest"]
@@ -60,6 +67,26 @@ def certification_kwargs(trusted, artifact, data):
     return {"source_root": root, "dependencies": cfg["dependencies"],
             "result_kind": cfg["result_kind"]}
 
+def native_check_command(cfg, exe, root, commit, evidence):
+    """Only trusted local configuration selects the native verifier.
+    Recorded-root reads exact canonical bytes from the original SLR store;
+    office semantics retain their independently staged source-file inputs.
+    """
+    prefix = [str(exe), "gwb-semantic"]
+    common = [cfg["demand_ref"], cfg["family_ref"], cfg["left_selector_ref"],
+              cfg["right_selector_ref"]]
+    query = cfg["query_ref"]
+    if query == ROOT_QUERY:
+        return (prefix + ["verify-recorded-root-demand"] + common +
+                [cfg["statement_digest"], evidence, str(root), commit], root)
+    require(query in OFFICE_QUERIES, "unsupported trusted query")
+    sources = Path(cfg["source_root"]).resolve(strict=True)
+    left = within(sources, cfg["left_source"])
+    right = within(sources, cfg["right_source"])
+    return (prefix + ["verify-referee-demand"] + common +
+            [query, cfg["statement_digest"], evidence, cfg["left_edition"],
+             str(left), cfg["right_edition"], str(right), str(root), commit], sources)
+
 def verify_gwb_domain(trusted, kernel, artifact):
     from agda_preflight.kernel_evidence_handoff import validate_kernel_handoff, stable_evidence_ref
     normalized = validate_kernel_handoff(kernel, artifact)
@@ -76,19 +103,13 @@ def verify_gwb_domain(trusted, kernel, artifact):
     exe = Path(cfg["native_executable"]).resolve(strict=True)
     require(exe.is_file() and digest(exe) == cfg["native_executable_digest"],
             "independently staged SLR executable mismatch")
-    sources = Path(cfg["source_root"]).resolve(strict=True)
-    left = within(sources, cfg["left_source"])
-    right = within(sources, cfg["right_source"])
     evidence = stable_evidence_ref(normalized)
-    command = [str(exe), "gwb-semantic", "verify-referee-demand", cfg["demand_ref"],
-               cfg["family_ref"], cfg["left_selector_ref"], cfg["right_selector_ref"],
-               cfg["query_ref"], cfg["statement_digest"], evidence, cfg["left_edition"],
-               str(left), cfg["right_edition"], str(right), str(root), trusted["subject_commit"]]
+    command, cwd = native_check_command(cfg, exe, root, trusted["subject_commit"], evidence)
     # The independently staged binary runs the native and golden checks;
     # no caller payload or precomputed answer is passed to it.
     try:
         completed = subprocess.run(command, check=True, capture_output=True, timeout=90,
-                                   cwd=str(sources))
+                                   cwd=str(cwd))
     except (subprocess.SubprocessError, OSError) as exc:
         raise ValueError("independent native/golden execution held") from exc
     require(len(completed.stdout) <= 8 << 20, "oversized native readback")
