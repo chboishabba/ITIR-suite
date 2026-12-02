@@ -1,12 +1,116 @@
-# T3 Code + ITIR AO lights-out research/software factory — phased delivery roadmap
+# ITIR AO automated factory — phased delivery roadmap
 
-Date: 2026-12-02. Status: proposed architecture / roadmap only; all new runtime gates remain open until locally executed. Owner: ITIR-suite integration; not a new competing agent harness, corpus or semantic engine.
+Date: 2026-12-02. Status: primary architecture and phase plan revised; initial ACP and AO-to-T3 launcher source committed, no end-to-end runtime acceptance yet. ITIR-suite owns integration. Filename retained for stable existing references and PR #75.
 
 ## Objective and P0
 
-Deliver an operator-controlled, unattended objective-to-PR loop on the local workstation, with T3 Code as the desktop/mobile agent control surface and ITIR Autonomous Orchestrator (AO) as the authoritative research work graph and admission/coordination owner. Expose the existing governed ChatGPT MCP worker **as an additional selectable T3 agent**, alongside Codex, Claude Code and OpenCode, not merely as a tool called from those agents. Preserve remote ChatGPT conversation lineage and async operation receipts. Local agents are cooperative discriminators/referees; remote ChatGPT actors may implement via GitHub within the explicitly authorized repo/branch scope. No automatic merge in P0.
+Build a general objective-directed automated factory: receive intent, recover its meaning and constraints, derive a coarse whole-system solution, realize it through available digital, mathematical, operational and physical execution capabilities, observe actual outcomes, independently discriminate success/failure, learn and continue. A software factory is the first mature execution surface, not the architectural boundary. A product factory is one application, not the definition of the system. Objectives may be research, a design, a repair, a digital deliverable, an experiment, a service, or a physical outcome.
 
-Prior roadmap correction: do not introduce Gas City/Beads/Symphony as a second authoritative scheduler or task store. Evaluate them only as donors for missing execution primitives, after auditing AO. Do not duplicate the existing re-gpt runtime, T3 event store, SLR parser, DASHI formal owners, or PG corpus.
+P0 worked example is the entire existing SeaMeInIt (SMII) corpus and original product objective, including the historical CAD/morphology failures. Do not give the factory a hand-selected coding ticket or the diagnosis in advance. It must reconstruct the original goal and current frontier, then actually advance it. The committed ACP/launcher slice is enabling infrastructure, not the acceptance endpoint. Full SMII completion is the campaign objective; five autonomous verified advances are an intermediate factory acceptance, not a claim of finished SMII or physical safety.
+
+The system operates within explicitly authorized scopes, resource envelopes and available equipment. It must honestly hold missing evidence, permission, physical access or external prerequisites; never simulate completion, weaken acceptance, or independently expand permissions. Human contribution remains a legitimate execution surface. No automatic merge in P0, no unsupervised physical actuation or spending without explicit authority and appropriate safety controls.
+
+## Whole-system architecture
+
+Intent/specification -> persistent source/evidence world (SLR/PNF/hyperfabric/PG) <-> golden Agda/Lean proof geometry <-> consumer-relative active context -> AO whole-system orientation and admission -> available agents/tools/executors -> actual artifact/state -> scoped independent observation/discrimination -> residual, learning, next action.
+
+This is a recurrent, bidirectional loop, not a serial waterfall. Proofs generally lead implementation; experiments can revise model assumptions, not silently override the intended contract. Coarse solve the whole objective across domains, then selectively refine; reverse-solve from the actual desired outcome, steelman, cross-pollinate and reuse prior constructions. Context <-> proofs means both source-to-formal obligations and proof-directed reconstruction/reopening of source evidence, not universal semantic compression or proof-by-summary. Unformalizable preferences and physical facts retain their own authority and evidence.
+
+| Existing owner | Responsibility |
+|---|---|
+| AO | Objective, frontier, work admission, dependency/resource coordination and next decision across execution domains |
+| SLR / PNF / typed hyperfabric | Source-addressed intent, claims, alternatives, dependencies, evidence and residuals |
+| Agda / Lean | Golden constructive specifications and mathematical claims; proof-led implementation |
+| ITIR MCP | Thin governed interfaces to agents, tools, evidence and execution; no duplicated semantic engine |
+| T3 / ACP / re-gpt | Heterogeneous agent execution, conversation and operator surfaces; T3 is not the factory or the canonical scheduler |
+| StatiBaker / PG | Observations, durable existing canonical identities, events and continuity; no new competing store |
+| Git / domain artifact owners | Source revisions, CAD/mesh/data/artifact identities, lineage and reproducible regeneration |
+| LILA/DASHI | Learn from independent checking and experience; retain generalizable reasoning and discrimination patterns |
+
+The executor abstraction is a bounded action with typed input/output or state transition, capabilities, preconditions, authority, resources, observation and receipt. This is a contract to instantiate through existing interfaces, not a mandate for another universal tool runtime. An agent, Blender/FreeCAD script, renderer, solver, prover, CNC tool, robot, instrument or human can fill that role. Actual write effects and safety differ; no inference that a CAD permission grants machine actuation. Reuse existing tools and native implementation owners. Do not install a new scheduler, T3 fork, corpus, proof framework or Karp solver as a prerequisite.
+
+Artifact/state is first-class: code, proofs, CAD construction history, mesh topology and coordinates, rendered observations, fields, simulation results, patterns, physical measurements and actions. Identity is distinct from view, lineage, classification and validity. Artifact diffs, invariants and observed failures are not reducible to Git diffs or green unit tests. Domain-scoped verification must be bound to the actual object, reference frame, configuration, toolchain, source revision and permitted use. Candidate, verified software, accepted digital artifact and physically validated outcome are distinct.
+
+## Canonical phase deliverables (supersede earlier phase labels)
+
+The following are capability maturity milestones, not seven infrastructure projects to finish in sequence. Exercise the whole loop from P0; deepen only what actual work exposes. The original detailed T3/ACP checklist is retained below as a subordinate execution backlog, not the canonical factory phase plan. Karp/Pareto are optional existing planning donors, not separate critical paths.
+
+| Phase | Deliverable | Exit evidence |
+|---|---|---|
+| P0 | One operational multidomain objective-to-outcome campaign | SMII intent reconstructed, real coding AND CAD/geometry observations/actions, independent acceptance and continued progress without repeated prompts |
+| P1 | Durable work and context continuity across executors | Restart, context reset, heterogeneous handoff, scoped resource arbitration and recovery without loss or blind duplicate effects |
+| P2 | Proof-led construction and artifact-aware independent discrimination | Actual source-linked proofs/contracts lead implementations; digital and measured outcomes independently checked; negative controls rejected |
+| P3 | Integrated multidomain realization | Real CAD, simulation, data and design operations connected to code, proof and available fabrication workflows; objective-level integration tested |
+| P4 | Reusable shared intelligence across objectives | Proof/context/experience reuse on a second unrelated campaign with consumer-relative reopening and exact source invalidation |
+| P5 | Federated digital and physical execution | Real resource-aware scheduling across hosts/tools/instruments and human work; authorized external effects reconciled and verified |
+| P6 | Measured learning and portfolio-scale autonomy | Improved accepted outcome per resource on held-out campaigns; concurrent objectives coordinated without weakening verification or permission boundaries |
+
+### P0 — run the factory on SMII, not a synthetic software ticket
+
+- [ ] Recover complete available corpus inventory: original product/design/spec documents and revisions, relevant conversation archive, source and active PRs, golden proofs, run manifests and local artifact availability. Preserve missing-source coverage and conflicts. Reconstruct the intended whole product and current proven/unpaid frontier before selecting work. Do not hardcode the current blocker.
+- [ ] Connect existing AO and ITIR ChatGPT ACP/T3 seam: mock then real two-turn acceptance, exact remote identity and unknown-operation hold, actual claimed lane and worktree/commit. Use existing provider/tool execution; read-only and deterministic tools can be invoked directly through existing paths rather than forcing them into T3.
+- [ ] Execute a real geometry investigation/action through SMII's existing rendering, mesh/ROM inspection, CAD or numerical tools as well as an actual proof-led software change where required. Produce inspectable outputs and provenance; classify artifact versus renderer pathology and independently measure the correction. Use existing local command surface, not a new Blender/FreeCAD adapter if scripts suffice.
+- [ ] Independent verifier checks exact commit and artifact lineage, intended vs observed geometry, actual metrics, known bad controls, unchanged acceptance policy. Return observed failures and counterexamples to AO, reopen appropriate context/proof dependencies, update roadmap and continue; no repeated human continuation.
+- [ ] Complete at least five successive eligible autonomous cycles, including a rejected/repair cycle, a context reset/provider handoff, an older discriminator reopened, and a non-code geometry/action/observation cycle. Count verified progress, not turns, PRs or reports. A genuine external hold is valid behavior but does not count as completing five cycles. Retain budget, elapsed time, actual progress/rate/ETA for long work. All runnable commands and receipt references committed, no generated binary commits in SMII.
+- [ ] Provide inspectable operator controls for status, pause, stop, scope and holds; exact local runbook, no CI, no auto-merge. Report the remaining campaign frontier. Do not require all long-term SMII modules or physical fabrication to be complete to demonstrate the factory.
+
+### P1 — continuity, work identity and recovery
+
+- [ ] Use the existing PG/event owner and AO claims to bind objective, lane, attempt/fence, provider/session/operation, artifact/run/source identities, exact scope and resource budgets. Connect #64/re-gpt event replay and durable binding; serialized P0 while exclusion is unproven. No duplicate canonical store.
+- [ ] Reconstruct bounded working context from native SLR/proof geometry, including retained residuals and source links, independent of provider session lifetime. Restore by exact identity; no silent lossy summary or arbitrary latest-message retrieval.
+- [ ] Recover from worker/coordinator restart, lost operation result, cancelled/paused action and resource contention. No blind resend of uncertain effects. Distinguish a rerunnable render/solve from external side effects. Typed supports and actual conflicts govern parallel actions.
+- [ ] Exit: interruption and replacement of agent/tool at real boundaries preserves intent, acceptance and payable residuals; stale/fenced outcomes rejected; accepted work never lost or counted twice.
+
+### P2 — proof-led realization and actual-object verification
+
+- [ ] Map requirements to existing golden owners, exact formal obligations, implemented counterparts and empirical acceptance. Reuse before constructing. Kernel-written versus kernel-checked versus correspondence versus empirical validity remain distinct; no new Python semantics in ITIR.
+- [ ] Make artifact-aware observation routine: matched camera/frame, mesh and CAD topology, geometry changes, numerical field alignment, physical-unit and provenance checks. Visual observations can propose or discriminate but not silently create geometric or physical authority. Reuse scoped validators and SMII receipt DAG.
+- [ ] Protect independent check contracts/fixtures outside actor write authority; bind receipts to commit/artifact/inputs/toolchain/verifier. Negative tests include wrong geometry with passing software, wrong artifact/frame, stale lineage, weakened threshold, unpromoted downstream artifact, forged receipt.
+- [ ] Exit: independent checker can reject an apparently successful implementation or render and drive actual correction; verified transition preserves required residuals, with applicability and out-of-domain cases explicit.
+
+### P3 — integrate work across execution domains
+
+- [ ] Generalize the already exercised action/observation seam to real available CAD/3D, simulation, numerical, data, proof and operational tools using their existing CLI/API/MCP interfaces. Register only capabilities that can actually be exercised and checked; no tool catalogue for its own sake.
+- [ ] Coarse solve all affected subsystems and downstream consumers, then improve the integrated objective. For SMII include custom fit, ROM, manufacturable garment, future thermal routing/interface constraints, studio and access/privacy. A successful intermediate artifact is not an integrated product.
+- [ ] Include reproducible manufacturing files, material constraints, fabrication plans and externally supplied measurement receipts where appropriate; physical fabrication is a separately authorized work lane with qualified validation, not an automatic consequence of CAD success.
+- [ ] Exit: real linked digital/engineering workflow yields usable outputs across several tools, with actual artifact handoffs and one verified correction propagating downstream. External physical hold accurately represented if equipment unavailable.
+
+### P4 — persistent cross-objective reasoning and learning
+
+- [ ] Native SLR source/revision ingestion, constructor index, proof-gap-directed acquisition, protected residuals and consumer-relative context reopening. Reuse existing MP/PNF and incremental certificate owners; spectral relevance is not truth.
+- [ ] Capture reusable proof, design, experiment, observation and failure patterns as source-linked knowledge. Learn from verification outcomes, rather than permanently outsource reasoning to external checkers; no claim of trained weights until measured.
+- [ ] Exit: a second unrelated objective (e.g. Animalexic, LES, SLR, Paper 9) reuses a genuinely applicable donor from the SMII campaign; change donor/source and verify affected cone reopened while unrelated evidence remains valid. Compare retained knowledge and effort against baseline.
+
+### P5 — federated execution including real-world work
+
+- [ ] Discover available CPU/GPU/storage, remote workers, CAD/simulation resources and actual instruments or machines; use explicit resource/scope constraints. Native GPU and existing training paths, checkpointing and real progress; preserve sole display and require approval for risky tests.
+- [ ] Model external work (human fabrication, laboratory measurement, procurement, machine action) through existing governed handoff/receipt mechanisms; explicit cost, location, time, physical safety, authorization, preconditions and independent observation. No automatic purchasing, unsafe control or autonomous permission expansion.
+- [ ] Exit: distributed workload and host failure recovery, plus authorized real-world handoff with verifiable receipt or explicitly held unavailability. No simulated external success. Digital federation can pass independently; physical execution capability is only paid by actual authorized evidence.
+
+### P6 — evaluated self-improvement and multi-objective factory
+
+- [ ] Compare accepted useful outcomes, time, context tokens, resource/cost, corrections, false promotion, recoverability and held residuals on protected comparable campaigns. Learn from failed discriminators and reuse actual successful constructions.
+- [ ] Improve orchestration and LILA/DASHI reasoning through existing owners, controlled evaluation and isolated changes; keep independent verification and safety/authority policy fixed. No metric gaming or self-granted permissions.
+- [ ] Exit: statistically/experimentally grounded improvement on independent held-out work, simultaneous heterogeneous objectives with protected priorities, no regression in correctness or recovery. Actual evidence only; no claim that orchestration solves arbitrary open problems.
+
+## SMII worked acceptance: CAD/goblin morphology and whole-system work
+
+SMII is the first campaign, not the factory's scope. Give the factory the full available corpus and original intent (historical product spec anchors in the retained audit below); no diagnosis, handpicked next issue or assumption that the latest roadmap is authoritative. Keep original requirements visible while solving actual local defects.
+
+Actual source anchors inspected:
+- [Morphology debugging architecture](https://github.com/chboishabba/SeaMeInIt/blob/main/.planning/architecture.md): existing run-level ledger, human-observed overrides, posed sample artifacts, inverse/back-transfer distinctions; existing render_run_reference.py, run_report_manifest.json, morphology_observations.json, morphology_audit_overrides.json and sampler --out-rom-samples-dir. Do not keep routing generic repo audits when existing approved morphology plan is actionable.
+- [Ogre artifact diagnostics](https://github.com/chboishabba/SeaMeInIt/blob/main/docs/ogre_artifact_diagnostics.md): oversized head/torso and shoulder symptoms, renderer axis instability on T-pose, possible actual domain deformation, point-cloud projection and topology mismatch. Reported historical non-mesh seam edges 51/68 before mesh-adjacency fix and 0/12 after; specific historical run, not general current acceptance.
+- [Intended vs observed seam pipeline](https://github.com/chboishabba/SeaMeInIt/blob/main/docs/seam_pipeline_intended_vs_observed.md): role, topology, native/reprojected domain, observed morphology and canonical render orientation must be distinct. Human/ogre label or vertex count cannot license classification. ROM operator is not a rendered mesh. Native solve vs approximate NN transfer; no unsupported inverse claim.
+- [Solver/kernel roadmap note](https://github.com/chboishabba/SeaMeInIt/blob/main/docs/solver_kernel_roadmap_note_20260310.md): no-op hash/mtime detection, actual field semantics, explicit candidate fields, structural seam constraints, starburst/cut complexity, typed metric-correction operators. Historical archived thread identities are reusable retrieval anchors.
+- Existing golden [Agda #107](https://github.com/chboishabba/dashi_agda/pull/107) calibrated morphology and bidirectional seam A/B, [#106](https://github.com/chboishabba/dashi_agda/pull/106) sewable cut atlas, [#124](https://github.com/chboishabba/dashi_agda/pull/124) governed artifact candidates; inspect actual current source and check witnesses before new construction. No assumption of new kernel acceptance.
+
+Acceptance experiment: provide reproducible archived affected and normal/control inputs with source/fixture scope, but do not put the diagnosis in the active worker prompt. Render matching mesh stages and inspect raw geometry, compare stage-local measurements and lineage, distinguish camera/render pathology from real geometry changes, intended ROM deformation from reconstruction pathology, field versus carrier and native versus transfer. Detect unchanged/no-op runs. Determine first evidenced divergence, reopen historical sources/proofs as needed, derive a correction from existing golden model and independently compare the actual resulting artifact against unchanged metrics and visual references. If evidence cannot distinguish causes, retain needs-human/unknown and acquire the missing discriminator. The historical renderer axis fix and mesh adjacency fix are distinct examples, not a presumed diagnosis for every goblin run. Hold unsafe or unvalidated physical conclusions.
+
+Campaign progress is accepted against original requirements, not count of coding outputs. The factory must itself inspect and manipulate objects of work, whether source, mesh, CAD model or simulation, and learn from outcomes. No new proof framework, renderer, design-agent product, or manufacturing stack is mandated by this roadmap.
+
+## Existing implementation and immediate work order
+
+Current source commits: ITIR #75 includes text-only ACP provider, local AO launcher, mock tests and optional Karp candidate interface; SLR #82 is an optional native donor, not a dependency. Runtime acceptance remains open. First execute the actual existing mock/provider/launcher smoke and source-bound SMII campaign intake; exercise the existing morphology observation tooling, then close only the missing composition required for the end-to-end loop. The next work is determined by actual campaign blockers rather than speculative new abstractions. No new code, runtime tests or live physical actions in this roadmap revision.
 
 ## Existing owners (main source inspected 2026-12-02)
 
@@ -21,11 +125,9 @@ Prior roadmap correction: do not introduce Gas City/Beads/Symphony as a second a
 - Open AO stack [#47](https://github.com/chboishabba/ITIR-suite/pull/47), [#48](https://github.com/chboishabba/ITIR-suite/pull/48), [#49](https://github.com/chboishabba/ITIR-suite/pull/49), [#50](https://github.com/chboishabba/ITIR-suite/pull/50), [#51](https://github.com/chboishabba/ITIR-suite/pull/51): typed noTypedMeet, real revision-bound PNF graph, hyperfabric fibres, multiscale topic discovery, Pareto allocation. Re-audit exact heads before relying on them; source-written does not imply integrated/executed.
 - T3 upstream [ACP provider configuration](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-acp.md), [adding a provider](https://github.com/pingdotgg/t3code/blob/main/docs/internals/adding-a-provider.md), [orchestrator MCP](https://github.com/pingdotgg/t3code/blob/main/docs/orchestration-v2/orchestrator-mcp-server.md), [outside agents](https://github.com/pingdotgg/t3code/blob/main/docs/user/outside-agents.md). Generic local ACP command support is the preferred first-class agent seam; pin actual upstream release/SHA and test capability negotiation. Native ProviderAdapterV2 only if ACP cannot faithfully represent required semantics. External T3 MCP is the reverse control direction, not itself a ChatGPT provider.
 
-## Architecture and authority
+## Retained detailed software execution backlog (historical P0–P6 numbering)
 
-Operator -> T3 UI / authenticated external MCP -> AO admission and coordinator -> provider-neutral lane dispatch -> {ITIR ChatGPT ACP bridge, T3 native local providers} -> independent local referee -> AO receipt/gap update -> next eligible lane / PR.
-
-T3 owns its thread/worktree UI and provider-native execution events. AO owns research objective/lane identity, support and admission, scheduling authority and residual disposition. re-gpt owns transport outcomes; canonical PG owns corpus/event persistence according to existing storage roadmap. SLR owns source/parser/semantic evidence; golden Agda/Lean owns formal meaning; ITIR consumes typed receipts and native interfaces. GitHub owns PR/commit identities. Never infer canonical equality from display names, thread titles or matching text. T3 native event cache is a presentation/runtime store, not a second AO or corpus authority. Existing project renderer can remain; no migration forced.
+The following original software-oriented checklist is retained for traceability and reusable implementation detail. Its phase numbers, exit criteria and prioritization are subordinate to the canonical multidomain phase plan above. Later dated audit notes below also retain their historical wording, including superseded Max-Cut and product-only framings. They do not add critical-path prerequisites. Follow the primary plan when they conflict.
 
 ## P0 — usable T3 + ChatGPT + AO vertical slice
 
@@ -103,6 +205,10 @@ O/R/C/S/L/P/G/F: O = ITIR AO ownership; R = T3 presentation/ACP + existing gover
 
 Validation of this document: repository sources and public T3 provider/orchestrator docs inspected; no ACP bridge, live account call, runtime tests, CI or merge performed. The ITIR MCP live endpoint is not available in this author's tool environment. Verify real deployed schemas, provider terms/access, current PR heads and exact T3 capability support on the operator machine before execution.
 
+
+## Retained formal/source audits and implementation history
+
+The remaining sections preserve earlier dated source audits, commit history and implementation decisions. Interpret their phase labels and priorities through the canonical phase plan above.
 
 ## Formal-owner re-audit (2026-12-02): replace invention with correspondence
 
