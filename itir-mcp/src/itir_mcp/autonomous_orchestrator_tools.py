@@ -305,8 +305,25 @@ def ao_karp_cut_plan(payload: Mapping[str, Any]) -> JsonDict:
     return {"version": SCHEMA_VERSION, "ok": True, "result": karp_candidate(payload)}
 
 
+def ao_factory_status(payload: Mapping[str, Any]) -> JsonDict:
+    from .factory_status_transport import factory_status_transport
+
+    return factory_status_transport()
+
+
 def get_autonomous_orchestrator_tools() -> list[tuple[ToolSpec, ToolHandler]]:
     return [
+        (
+            ToolSpec(
+                name="itir.ao.factory_status",
+                title="Native SLR automated factory status",
+                description="Read the operator-configured SLR Rust factory campaign; no dispatch or policy decision.",
+                input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+                response_version="slr.factory_status.v1",
+                read_only=True,
+            ),
+            ao_factory_status,
+        ),
         (
             ToolSpec(
                 name="itir.ao.karp_cut_plan",
