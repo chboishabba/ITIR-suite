@@ -195,3 +195,29 @@ Existing executable oracle: [scripts/karp21_signed_cut_binary_codec.py](https://
 P0 regression controls: original PNF +1,+3,-9 triangle (signed maximum 4, same-side negative edge, global-flip pair; frustration minimum 1, distinct from maximum 13); active-zero boundary w yields w, not 0; all-negative graph optimum 0; unweighted triangle maximum 2 with unavoidable intra-side edge; duplicate endpoint/source accounting and stale revision; bounded search timeout may return checked feasible score, never certified optimum absent a valid bound. Compare literal integer score with spin form and existing verifier/codec. A real factory run additionally requires actual ACP/PG/AO acceptance; mathematical fixture success does not establish it.
 
 Implementation sequence: pin golden Karp source and obtain current native solver/verifier inventory; then integrate the concrete PNF->Karp adapter and checked proposal into existing AO conductor, retaining W0/W1/W3/W4 as parallel welds. No new semantic engine, no universal complexity claim. This audit is source inspection and roadmap correction; actual native producer/solver/runtime correspondence remains open.
+
+
+## W2-K first native implementation cut — 2026-12-02
+
+- Native owner [SLR #82](https://github.com/chboishabba/slr/pull/82), head 3a91fbbdd4f903c53c04b9f10b845ba8b72a05c6: existing sl-proof-search-scheduler crate now exports karp_cut (Graph, SourceEdge, MaskEnergy, CutReceipt, score, verifies_threshold, mask_energy, flip_delta, solve). No new dependency or Cargo.lock changes. The std-only sl-karp-cut command takes bounded KARP1 TSV over stdin and emits a revision-labelled checked-candidate score/upper-bound receipt. Source edge refs are unique, multiplicity of distinct source edges retained, signed i64 edge values summed as i128 under explicit size bounds. Global-flip root fixed; no assumption of PSD or universal polynomial optimisation. Candidate bound uses exact fixed-prefix score plus max(0,w) on unresolved edges. On budget exhaustion retain max upper across skipped subtrees; only equality of lower and upper permits the native reported optimum.
+- ITIR adds itir.ao.karp_cut_plan through karp_candidate_transport.py; configured absolute local executable ITIR_SLR_KARP_CUT_BIN, bounded wire, timeout 90s, strict response revision/shape/status. No Python scoring, graph semantics or optimisation. Tool accepts an explicit candidate graph; source receipt verified=false, dispatch_authorized=false, proof_authority=false. The deployed binary identity remains an operator/trusted-environment requirement. No integration into mutating conductor path until actual source and operational admission witnesses exist. Native score replay is not an independent verifier.
+- Source-written tests: all 729 signed K4 weight assignments, five search budgets, binary spin parity, flip deltas, PNF triangle, zero bleed, negative weights, malformed wire; ITIR mock response and timeout/authority/injection checks. Separate executed finite-model differential (JavaScript, not Rust or kernel): 3,645 bounded-search cases against exhaustive assignments, 14,580 vertex flip checks, 59,049 ternary mask partitions, all pass. It checks the mathematical algorithm/model, not compilation or actual native transport. No cargo/rustc available in author's container; native and ITIR mock test execution not claimed. No CI.
+- Limits: max 64 vertices, 4,096 source edges, 65,536 expanded search nodes; larger inputs held, not silently truncated. No checkpoint/resume, live PG ingestion or cross-revision cache yet. Karp score evaluation is not the positive-threshold decision language; all-negative graph can achieve zero. Transport does not authenticate producer or native binary. These are deliberate P0 prototype bounds, not final scale/performance policy.
+
+### Local acceptance (after fetching both PR heads)
+From SLR #82 worktree:
+```sh
+cargo test -p sensiblaw-proof-search-scheduler karp_cut
+cargo test -p sensiblaw-proof-search-scheduler --bin sl-karp-cut
+cargo build -p sensiblaw-proof-search-scheduler --bin sl-karp-cut
+```
+From ITIR #75 worktree:
+```sh
+export ITIR_SLR_KARP_CUT_BIN=/absolute/slr/target/debug/sl-karp-cut
+cd itir-mcp
+PYTHONPATH=src python -m unittest discover -s tests -p 'test_karp_candidate_transport.py' -v
+```
+Then invoke registry itir.ao.karp_cut_plan on the three-vertex source fixture with edge weights +1,+3,-9; expected candidate score=4, upper=4, label bits 010 modulo global flip. Do not dispatch. Attach exact-head test receipts. The existing Agda golden verifier and codec are separate references; wire is a bounded interop envelope, not the original N21 gamma encoding.
+
+### Remaining exact next cut
+K0 real producer: SLR #75 protected fleet source-scoped reduction is a relevant donor, but its source text explicitly holds spectral selection and formal witness loading. Acquire actual revision-bound signed incidence from native producer; prove complete same-object finite graph projection beyond PNF triangle, no endpoint-based deletion, no fabricated direction/weights. K1 new solver envelope proof: fixed prefix upper bounds all completions (edgewise bound + sum), prune preserves global max, skipped subtree coverage, lower witness replay. Reuse existing Karp golden score/spin/mask owners; implement only these missing finite search proof instances and native correspondence, not universal P vs NP proof. K2/K3: indexed adjacency/retained dirty support and checkpointed refinement; current flip delta traverses edge list but recomputes only incident contributions, no sublinear runtime claim. K4/K5: actual Pareto portfolio selection and AO admission under commute/join/braid and resources; preserve unrelated protected obligations. K6: independent golden/native verifier and actual five-cycle T3/ACP/PG campaign. All remain open until checked. W0/W1/W3/W4 unchanged.
