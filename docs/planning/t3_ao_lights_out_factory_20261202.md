@@ -1,6 +1,6 @@
 # ITIR AO automated factory — phased delivery roadmap
 
-Date: 2026-12-02. Status: primary architecture and phase plan revised; initial ACP and AO-to-T3 launcher source committed, no end-to-end runtime acceptance yet. ITIR-suite owns integration. Filename retained for stable existing references and PR #75.
+Date: 2026-12-02. Status: primary architecture and phase plan revised; initial ACP and AO-to-T3 launcher source committed, no end-to-end runtime acceptance yet. SLR Rust owns all new production development; ITIR-suite owns glue only. Filename retained for stable existing references and PR #75.
 
 ## Objective and P0
 
@@ -9,6 +9,18 @@ Build a general objective-directed automated factory: receive intent, recover it
 P0 worked example is the entire existing SeaMeInIt (SMII) corpus and original product objective, including the historical CAD/morphology failures. Do not give the factory a hand-selected coding ticket or the diagnosis in advance. It must reconstruct the original goal and current frontier, then actually advance it. The committed ACP/launcher slice is enabling infrastructure, not the acceptance endpoint. Full SMII completion is the campaign objective; five autonomous verified advances are an intermediate factory acceptance, not a claim of finished SMII or physical safety.
 
 The system operates within explicitly authorized scopes, resource envelopes and available equipment. It must honestly hold missing evidence, permission, physical access or external prerequisites; never simulate completion, weaken acceptance, or independently expand permissions. Human contribution remains a legitimate execution surface. No automatic merge in P0, no unsupervised physical actuation or spending without explicit authority and appropriate safety controls.
+
+## Governing development and repository boundary
+
+Operator directive (2026-12-02): **Proof leads dev. Dev leads run. All new production development is Rust only, in the SLR repository. ITIR-suite is glue only.** This applies across every phase and execution domain, and supersedes any earlier language/placement choice in retained historical notes.
+
+- Proof leads dev: recover the original objective/specification and existing golden Agda/Lean constructors, audit main/master and relevant PRs, coarse-solve the whole system forward and backward, and identify/write the exact remaining proof or contract before the corresponding production implementation. Preserve the difference between a written proof, a kernel-checked proof, implementation correspondence and empirical acceptance. Do not make an unrelated theorem programme a prerequisite; write only the required construction/weld. Where a claim is empirical rather than mathematical, define the scoped observation/acceptance contract rather than inventing a proof of physical behavior.
+- Dev leads run: implement the complete reachable native tranche, commit source, tests, roadmap and reproducible run commands before requesting operator execution. Runtime feedback reopens the actual residual and informs the next proof-led revision. No premature request to run an incomplete implementation; no claim of execution or proof acceptance without exact-head evidence. Execute available local checks where feasible; the operator runs unavailable local hardware/service checks when the tranche is ready. No GitHub CI dependency.
+- SLR (chboishabba/slr) is the sole owner of **all new production development**, in Rust. This includes new factory planning/admission/recovery logic, source/context/proof correspondence, artifact semantics, geometry/CAD and observation logic, verification/receipt construction, persistence semantics and domain-specific production algorithms. SMII is an acceptance consumer and existing tool donor, not an exception that licenses a new Python production engine. Reuse existing implementations and interfaces in other repositories without duplicating them. Golden proof development remains in its existing Agda/Lean owners; existing external CAD/3D/solver/prover tools are invoked through governed interfaces, not rewritten in Rust merely to satisfy language policy.
+- ITIR-suite owns thin glue only: configuration, tool exposure, transport/ABI adaptation, UI/protocol forwarding, invocation of SLR native Rust functions or interfaces, and integration documentation/tests. No new production decisions, semantic rules, scheduling algorithms, state machines with independent authority, geometry mathematics, duplicate persistence or parser logic in ITIR/Python/TypeScript. Existing transport-specific framing and validation are not a license to own the underlying policy. If a required SLR native interface is missing, implement it in SLR first and then wire the thin ITIR seam.
+- Existing ACP and AO launcher source on ITIR #75 is **provisional integration glue**, not an approved new production implementation owner. Audit and move any non-glue decision/lifecycle/admission/reconciliation/receipt ownership into proof-led SLR Rust before production promotion; keep only necessary protocol translation and native invocation in ITIR. Existing legacy code and earlier prototype work are donors, not mandates for a wholesale rewrite. No claim that this migration is already done.
+
+For every phase, the completion sequence is: golden proof/contract and exact residual -> SLR Rust production implementation -> ITIR thin integration where needed -> committed local acceptance instructions and independent execution receipts -> next proof-led refinement. All files stay committed with the work. Historical notes that allow Rust or TypeScript for production code, place new scheduler/worker semantics in ITIR, or suggest executing incomplete implementation are superseded by this rule.
 
 ## Whole-system architecture
 
@@ -19,9 +31,9 @@ This is a recurrent, bidirectional loop, not a serial waterfall. Proofs generall
 | Existing owner | Responsibility |
 |---|---|
 | AO | Objective, frontier, work admission, dependency/resource coordination and next decision across execution domains |
-| SLR / PNF / typed hyperfabric | Source-addressed intent, claims, alternatives, dependencies, evidence and residuals |
+| SLR / PNF / typed hyperfabric | Sole new production implementation owner (Rust): source-addressed intent, claims, dependencies, evidence, residuals, native factory and domain execution contracts |
 | Agda / Lean | Golden constructive specifications and mathematical claims; proof-led implementation |
-| ITIR MCP | Thin governed interfaces to agents, tools, evidence and execution; no duplicated semantic engine |
+| ITIR MCP | Glue only: thin native SLR interfaces, transport, protocol and tool exposure; no new production logic |
 | T3 / ACP / re-gpt | Heterogeneous agent execution, conversation and operator surfaces; T3 is not the factory or the canonical scheduler |
 | StatiBaker / PG | Observations, durable existing canonical identities, events and continuity; no new competing store |
 | Git / domain artifact owners | Source revisions, CAD/mesh/data/artifact identities, lineage and reproducible regeneration |
@@ -33,7 +45,7 @@ Artifact/state is first-class: code, proofs, CAD construction history, mesh topo
 
 ## Canonical phase deliverables (supersede earlier phase labels)
 
-The following are capability maturity milestones, not seven infrastructure projects to finish in sequence. Exercise the whole loop from P0; deepen only what actual work exposes. The original detailed T3/ACP checklist is retained below as a subordinate execution backlog, not the canonical factory phase plan. Karp/Pareto are optional existing planning donors, not separate critical paths.
+The following are capability maturity milestones, not seven infrastructure projects to finish in sequence. Every phase obeys proof -> dev -> run and SLR Rust-only production ownership; ITIR is glue only. Exercise the whole loop from P0; deepen only what actual work exposes. The original detailed T3/ACP checklist is retained below as a subordinate execution backlog, not the canonical factory phase plan. Karp/Pareto are optional existing planning donors, not separate critical paths.
 
 | Phase | Deliverable | Exit evidence |
 |---|---|---|
@@ -110,7 +122,7 @@ Campaign progress is accepted against original requirements, not count of coding
 
 ## Existing implementation and immediate work order
 
-Current source commits: ITIR #75 includes text-only ACP provider, local AO launcher, mock tests and optional Karp candidate interface; SLR #82 is an optional native donor, not a dependency. Runtime acceptance remains open. First execute the actual existing mock/provider/launcher smoke and source-bound SMII campaign intake; exercise the existing morphology observation tooling, then close only the missing composition required for the end-to-end loop. The next work is determined by actual campaign blockers rather than speculative new abstractions. No new code, runtime tests or live physical actions in this roadmap revision.
+Current source commits: ITIR #75 includes text-only ACP provider, local AO launcher, mock tests and optional Karp candidate interface; SLR #82 is an optional native donor, not a dependency. Runtime acceptance remains open. First recover the golden contracts and audit the existing ACP/launcher boundary, implement missing production logic in SLR Rust, reduce ITIR to thin glue, and commit the complete reachable campaign intake/observation/dispatch/acceptance tranche and runnable checks. Then execute mock/provider/launcher and source-bound SMII acceptance through the existing morphology tools. The next work is determined by actual campaign blockers rather than speculative new abstractions. No new code, runtime tests or live physical actions in this roadmap revision.
 
 ## Existing owners (main source inspected 2026-12-02)
 
@@ -127,7 +139,7 @@ Current source commits: ITIR #75 includes text-only ACP provider, local AO launc
 
 ## Retained detailed software execution backlog (historical P0–P6 numbering)
 
-The following original software-oriented checklist is retained for traceability and reusable implementation detail. Its phase numbers, exit criteria and prioritization are subordinate to the canonical multidomain phase plan above. Later dated audit notes below also retain their historical wording, including superseded Max-Cut and product-only framings. They do not add critical-path prerequisites. Follow the primary plan when they conflict.
+The following original software-oriented checklist is retained for traceability and reusable implementation detail. Any historical language, repository placement or execution-order choice conflicting with the governing proof -> dev -> run / SLR Rust-only / ITIR glue-only rule is superseded. Its phase numbers, exit criteria and prioritization are subordinate to the canonical multidomain phase plan above. Later dated audit notes below also retain their historical wording, including superseded Max-Cut and product-only framings. They do not add critical-path prerequisites. Follow the primary plan when they conflict.
 
 ## P0 — usable T3 + ChatGPT + AO vertical slice
 
