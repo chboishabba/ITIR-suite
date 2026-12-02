@@ -221,3 +221,53 @@ Then invoke registry itir.ao.karp_cut_plan on the three-vertex source fixture wi
 
 ### Remaining exact next cut
 K0 real producer: SLR #75 protected fleet source-scoped reduction is a relevant donor, but its source text explicitly holds spectral selection and formal witness loading. Acquire actual revision-bound signed incidence from native producer; prove complete same-object finite graph projection beyond PNF triangle, no endpoint-based deletion, no fabricated direction/weights. K1 new solver envelope proof: fixed prefix upper bounds all completions (edgewise bound + sum), prune preserves global max, skipped subtree coverage, lower witness replay. Reuse existing Karp golden score/spin/mask owners; implement only these missing finite search proof instances and native correspondence, not universal P vs NP proof. K2/K3: indexed adjacency/retained dirty support and checkpointed refinement; current flip delta traverses edge list but recomputes only incident contributions, no sublinear runtime claim. K4/K5: actual Pareto portfolio selection and AO admission under commute/join/braid and resources; preserve unrelated protected obligations. K6: independent golden/native verifier and actual five-cycle T3/ACP/PG campaign. All remain open until checked. W0/W1/W3/W4 unchanged.
+
+
+## P0 refocus: deliver the execution loop, not another mathematics programme (2026-12-02)
+
+This section supersedes earlier placement of the Karp solver and its proofs on the critical path. Karp, Pareto, hyperfabric and OODA are existing donors; the optional SLR #82 kernel and candidate-only MCP tool are not required to install or operate the ACP provider or the AO launcher. Do not expand Karp, formal scheduling or a second orchestration engine before the actual T3/ChatGPT loop works.
+
+### Implemented first vertical slice
+
+- `itir-mcp/src/itir_mcp/chatgpt_acp.py`: ACP v1 local command, initialize, session/new, text prompt, session/update, session/cancel. It invokes only existing ITIR registry operations itir.chatgpt.create_conversation, dispatch_worker and operation_status. Session/new does not create a remote thread; first prompt makes one create attempt, later successful prompt uses the exact remote conversation ID. Status polling is read-only, with a 90s polling deadline (individual transport calls still have their existing backend deadlines). Operation and conversation identity checks, attributable assistant text only; missing/unknown completion freezes the ACP process, never resends. Cancellation suppresses subsequent response text and holds the instance; cannot guarantee remote interruption or bound a blocked underlying mutation. Local cancellation acknowledgement occurs after the current underlying call returns. Text only; no raw reasoning, attachment upload, arbitrary MCP propagation, filesystem/terminal, model negotiation, auth or sandbox emulation. Client-supplied MCP server descriptors are not executed or passed to ChatGPT. A local allowed project root is an admission filter, not a remote permission sandbox.
+- `itir-mcp/src/itir_mcp/ao_t3_launch.py`: local host CLI seam for one explicitly authorized, already-claimed AO lane, uses documented t3 thread start with provider/model, project, worktree base, prompt on stdin and JSON launch result. Exclusive durable attempt marker in existing .autonomous-orchestrator/t3_launches records intended base SHA, lane/parent IDs, prompt digest and provider. Missing/failed response remains a hold; no retry key exists upstream. A launch receipt is not completion, proof acceptance, worktree SHA verification or atomic lane lease. Serialize one local coordinator initially. Only trusted local operators can authorize this command; it is deliberately not a new remotely callable mutation tool.
+- `itir-mcp/pyproject.toml`: entry points itir-chatgpt-acp and itir-ao-t3-launch.
+- `itir-mcp/tests/test_chatgpt_acp.py`, `itir-mcp/tests/test_ao_t3_launch.py`: mock tests for create/continue, read-only status polling, identity mismatch, duplicate request ID, uncertain hold, scope/content, cancellation, existing claim, no-resend marker and launch timeout.
+
+### Local installation and first smoke
+
+1. Fetch this PR, install into the existing ITIR MCP/re-gpt environment (do not install a new ChatGPT backend). Confirm configured account access is authorized and uses the existing governed transport. Pin installed T3 and re-gpt versions; existing `itir-mcp` optional dependencies and canonical PG setup must already work. No auth/session refresh or credential retrieval is exposed by these new commands.
+
+```sh
+python -m pip install -e ./itir-mcp
+cd itir-mcp
+PYTHONPATH=src python -m unittest discover -s tests -p 'test_chatgpt_acp.py' -v
+PYTHONPATH=src python -m unittest discover -s tests -p 'test_ao_t3_launch.py' -v
+```
+
+2. T3 Settings -> Providers -> Add provider -> Show more -> Local ACP command. Name: ITIR ChatGPT. Executable: absolute path to installed itir-chatgpt-acp. No args. Provider environment: ITIR_ACP_ENABLE=1 and ITIR_ACP_ALLOWED_ROOT=/absolute/dedicated/project (choose a trusted harmless project including its worktree directories if applicable). Generic ACP v1 fallback is documented upstream; verify the actual installed version's probe and provider picker. Keep remote account access and repository permissions scoped independently; local cwd does not sandbox connected ChatGPT. Do not expose credentials to T3 prompt or remote MCP server descriptors.
+3. Start a fresh T3 conversation with that provider, send a harmless exact-response text prompt, inspect actual operation receipt and final answer. Send a second text prompt in the same live session; verify exact same remote conversation, distinct operation IDs, no stale tail or duplicate creation. No automatic session resume on process restart: current session map is intentionally volatile and loadSession=false. T3 may replay or create a fresh session on restart; hold any unresolved operation before relaunch, do not enable unattended restarts until PG replay/identity and no-resend across process boundaries are paid. If status has no assistant_text, hold and wire exact operation-bound message retrieval from #64 rather than reading arbitrary latest message.
+4. AO coordinator can retain existing itir.ao.status/claim_lane/heartbeat/report_result and use T3's existing local or external MCP operations. For the first local launch, create a scoped lane claim via existing MCP with an explicit unique orchestrator_id, parent_orchestrator_id, lane and lane_claim, on a dedicated checkout. This is a legacy claim record, not exclusive lease. Configure trusted local environment:
+```sh
+export ITIR_AO_T3_ENABLE=1
+export ITIR_AO_T3_ROOT=/absolute/dedicated/project
+export ITIR_AO_T3_BIN=/absolute/path/to/t3
+export ITIR_AO_T3_PROVIDER='<actual-provider-instance-id>'
+export ITIR_AO_T3_MODEL='<actual-model-slug>'
+# Use the real existing base ref (main/master/PR branch).
+itir-ao-t3-launch --orchestrator-id worker-1 --parent-id parent-1 --lane fixture --base-ref master < /path/to/approved-task.txt
+```
+The command emits the T3 thread ID only on a structurally successful launch. Check actual T3 workspace/base and thread status with documented `t3 thread show` / `t3_thread_read` before acceptance; use independent local checks and existing AO report_result (candidate until verified). On unknown result inspect T3 thread list by exact AO title and task context; never delete the marker to trigger blind retry. Another attempt requires explicit reconciliation and new identity. Do not assume T3 has accepted the intended branch SHA without actual evidence.
+5. Existing T3 outside-agents MCP can be linked to authorized ChatGPT through T3 Settings -> Sharing & access -> MCP using supported OAuth; T3 Connect is needed for cloud access. This is separate from ACP; do not assume remote ChatGPT receives T3's per-session MCP descriptors. Use existing ITIR MCP for AO, T3 MCP for T3 thread control, not a new routing service.
+
+### Remaining critical path, in this order
+
+| Gate | Exact remaining evidence |
+|---|---|
+| P0a provider | Run mock tests from exact PR head; install, probe, select, send two real harmless turns, verify operation IDs and text. |
+| P0b AO execution | Launch one claimed lane into actual T3 provider/worktree; verify actual checkout and receipt, independent local review, AO report. |
+| P0c continuous coordinator | Existing AO admitted frontier -> launch/reuse thread -> read terminal run/actual commit -> independent acceptance -> next residual. Serialize initially. No new Karp requirement; use existing planner. Demonstrate five eligible cycles with one repair. |
+| P0d recovery | Wire actual PG #64 queue/event replay and source-bound session/turn mapping; hold uncertain create/dispatch/launch on restart, reconcile without blind resend. |
+| P0e admission | Exact existing actor-critic and typed support gates at real integration boundary; no auto-merge; verified receipt distinct from agent completion. |
+
+No new math kernel is needed for P0a/P0b. Do not call the factory complete merely because the ACP or launch adapter exists. Current status: source-written adapter and mock test sources, live T3/ITIR unavailable in author environment, repository clone DNS unavailable, no exact-head tests or live operations executed here. All actual runtime acceptance gates open.
