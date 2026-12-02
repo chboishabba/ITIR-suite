@@ -120,6 +120,9 @@ class Agent:
                 raise RuntimeError("Missing operation identity")
             with self.lock:
                 session.operation_id = operation_id
+            observed_conversation = self._ref(op.get("conversation_id"))
+            if session.conversation_id and observed_conversation and observed_conversation != session.conversation_id:
+                raise RuntimeError("Conversation identity changed")
             deadline = time.monotonic() + self.poll_limit
             # Read-only status requests only. An explicit unknown state holds
             # immediately rather than initiating an alternate write.
@@ -137,7 +140,10 @@ class Agent:
                     raise RuntimeError("Operation identity mismatch")
             if op.get("state") != "complete":
                 raise RuntimeError("Operation not complete")
-            remote = self._ref(op.get("conversation_id")) or session.conversation_id
+            final_conversation = self._ref(op.get("conversation_id"))
+            if observed_conversation and final_conversation and observed_conversation != final_conversation:
+                raise RuntimeError("Conversation identity changed")
+            remote = final_conversation or observed_conversation or session.conversation_id
             if not remote or (session.conversation_id and remote != session.conversation_id):
                 raise RuntimeError("Conversation identity missing or changed")
             answer = op.get("assistant_text")
@@ -200,7 +206,7 @@ class Agent:
                 if notification:
                     return
                 if method == "initialize":
-                    if type(params.get("protocolVersion")) is not int:
+                    if type(params.get("protocolVersion")) is not int or params["protocolVersion"] < 1:
                         raise RpcError(-32602, "Invalid protocol version")
                     self.initialized = True
                     self.result(rid, {"protocolVersion": 1, "agentCapabilities": {
@@ -219,11 +225,16 @@ class Agent:
                     cwd = params.get("cwd")
                     if not isinstance(cwd, str) or not Path(cwd).is_absolute():
                         raise RpcError(-32602, "Absolute project cwd required")
-                    p = Path(cwd).resolve()
+                    try:
+                        p = Path(cwd).resolve()
+                    except (OSError, RuntimeError, ValueError) as exc:
+                        raise RpcError(-32602, "Invalid project path") from exc
                     if not p.is_dir() or not p.is_relative_to(self.root):
                         raise RpcError(-32602, "Project outside configured ACP scope")
                     # Client MCP descriptors are not forwarded, invoked or
                     # represented as remote tools. No credential propagation.
+                    if len(self.sessions) >= 128:
+                        raise RpcError(-32603, "ACP session capacity exhausted")
                     if not isinstance(params.get("mcpServers", []), list):
                         raise RpcError(-32602, "Invalid MCP server list")
                     sid = str(uuid4())
