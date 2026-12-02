@@ -299,8 +299,49 @@ def ao_pareto_conductor(payload: Mapping[str, Any]) -> JsonDict:
     }
 
 
+def ao_karp_cut_plan(payload: Mapping[str, Any]) -> JsonDict:
+    from .karp_candidate_transport import karp_candidate
+
+    return {"version": SCHEMA_VERSION, "ok": True, "result": karp_candidate(payload)}
+
+
 def get_autonomous_orchestrator_tools() -> list[tuple[ToolSpec, ToolHandler]]:
     return [
+        (
+            ToolSpec(
+                name="itir.ao.karp_cut_plan",
+                title="Native Karp signed-cut candidate",
+                description=(
+                    "Evaluate an explicit revision-labelled candidate graph with the configured "
+                    "native SLR Karp solver. Returns bounded score/upper-bound receipt only; "
+                    "does not verify source provenance, authorize workers or dispatch."
+                ),
+                input_schema={
+                    "type": "object",
+                    "required": ["revision", "vertices", "edges"],
+                    "properties": {
+                        "revision": {"type": "string", "minLength": 1, "maxLength": 256},
+                        "vertices": {"type": "array", "maxItems": 64,
+                                     "items": {"type": "string", "minLength": 1, "maxLength": 256}},
+                        "edges": {"type": "array", "maxItems": 4096, "items": {
+                            "type": "object", "additionalProperties": False,
+                            "required": ["source_ref", "from", "to", "weight"],
+                            "properties": {
+                                "source_ref": {"type": "string", "minLength": 1, "maxLength": 256},
+                                "from": {"type": "integer", "minimum": 0, "maximum": 63},
+                                "to": {"type": "integer", "minimum": 0, "maximum": 63},
+                                "weight": {"type": "integer", "minimum": -(2**63), "maximum": 2**63-1},
+                            },
+                        }},
+                        "node_budget": {"type": "integer", "minimum": 1, "maximum": 65536},
+                    },
+                    "additionalProperties": False,
+                },
+                response_version=SCHEMA_VERSION,
+                read_only=True,
+            ),
+            ao_karp_cut_plan,
+        ),
 
         (
             ToolSpec(
