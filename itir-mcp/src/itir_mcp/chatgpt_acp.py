@@ -57,6 +57,7 @@ class Agent:
         self.sessions: dict[str, Session] = {}
         self.lock = threading.RLock()
         self.busy = False
+        self.frozen = False
         self.seen: set[tuple[type, Any]] = set()
 
     def result(self, rid, result):
@@ -103,13 +104,14 @@ class Agent:
         return value if isinstance(value, str) and value.strip() else None
 
     def _run_prompt(self, rid, sid, session, text):
+        answer = None
+        completed = False
         try:
             with self.lock:
                 if session.cancelled:
-                    self.result(rid, {"stopReason": "cancelled"})
                     return
-            # One authorized mutation per turn. Existing worker transport owns
-            # commit receipts. Never fall back to a new conversation or resend.
+            # Exactly one submission attempt. Existing worker transport owns
+            # commit receipts. Never fall back to creation or resend.
             if session.conversation_id is None:
                 op = self._call(TOOL_CREATE, {"prompt": text, "follow": False})
             else:
@@ -120,17 +122,17 @@ class Agent:
                 raise RuntimeError("Missing operation identity")
             with self.lock:
                 session.operation_id = operation_id
-            observed_conversation = self._ref(op.get("conversation_id"))
-            if session.conversation_id and observed_conversation and observed_conversation != session.conversation_id:
-                raise RuntimeError("Conversation identity changed")
+            observed_conversation = session.conversation_id
             deadline = time.monotonic() + self.poll_limit
-            # Read-only status requests only. An explicit unknown state holds
-            # immediately rather than initiating an alternate write.
-            while op.get("state") in {"async_starting", "committed", "committed_pending"}:
+            while True:
+                current = self._ref(op.get("conversation_id"))
+                if observed_conversation and current and observed_conversation != current:
+                    raise RuntimeError("Conversation identity changed")
+                observed_conversation = current or observed_conversation
+                if op.get("state") not in {"async_starting", "committed", "committed_pending"}:
+                    break
                 with self.lock:
                     if session.cancelled:
-                        session.held = True
-                        self.result(rid, {"stopReason": "cancelled"})
                         return
                 if time.monotonic() >= deadline:
                     raise RuntimeError("Operation status deadline")
@@ -138,40 +140,35 @@ class Agent:
                 op = self._call(TOOL_STATUS, {"operation_id": operation_id})
                 if self._ref(op.get("operation_id")) != operation_id:
                     raise RuntimeError("Operation identity mismatch")
-            if op.get("state") != "complete":
-                raise RuntimeError("Operation not complete")
-            final_conversation = self._ref(op.get("conversation_id"))
-            if observed_conversation and final_conversation and observed_conversation != final_conversation:
-                raise RuntimeError("Conversation identity changed")
-            remote = final_conversation or observed_conversation or session.conversation_id
-            if not remote or (session.conversation_id and remote != session.conversation_id):
-                raise RuntimeError("Conversation identity missing or changed")
+            if op.get("state") != "complete" or not observed_conversation:
+                raise RuntimeError("Operation or conversation not confirmed")
             answer = op.get("assistant_text")
             if not isinstance(answer, str) or not answer.strip():
                 raise RuntimeError("Completed operation has no attributable assistant text")
             with self.lock:
-                session.conversation_id = remote
-                if session.cancelled:
-                    session.held = True
-                    self.result(rid, {"stopReason": "cancelled"})
-                    return
-                self.update(sid, answer)
-                self.result(rid, {"stopReason": "end_turn"})
+                session.conversation_id = observed_conversation
+            completed = True
         except Exception:
-            # Deliberately do not expose transport exceptions/credentials.
-            # An exception may follow a committed POST: no automatic resend.
+            # Do not expose transport exception details or credentials.
+            pass
+        finally:
+            # Release the busy state and emit the terminal response under the
+            # same lock so the next turn cannot race a just-finished request.
             with self.lock:
-                session.held = True
+                session.active = False
+                self.busy = False
+                if session.cancelled or not completed:
+                    session.held = True
+                    self.frozen = True
                 if session.cancelled:
                     self.result(rid, {"stopReason": "cancelled"})
+                elif completed:
+                    self.update(sid, answer)
+                    self.result(rid, {"stopReason": "end_turn"})
                 else:
                     ref = session.operation_id or "unknown"
                     self.error(rid, -32603, "ITIR turn held; reconcile existing operation "
                                + ref + " before continuing. No resend.")
-        finally:
-            with self.lock:
-                session.active = False
-                self.busy = False
 
     def handle(self, msg):
         if not isinstance(msg, dict):
@@ -244,7 +241,7 @@ class Agent:
                 if method == "session/prompt":
                     sid, session = self._session(params)
                     text = self._prompt_text(params)
-                    if session.held:
+                    if session.held or self.frozen:
                         raise RpcError(-32603, "Session held; operator reconciliation required")
                     if self.busy or session.active:
                         raise RpcError(-32603, "ITIR worker busy; no dispatch")
