@@ -25,9 +25,9 @@ class T3LaunchTests(unittest.TestCase):
         self.kwargs = dict(root=self.root, executable=self.bin,
                            orchestrator_id="worker-1", parent_id="parent-1",
                            lane="fixture", provider="codex", model="configured-model",
-                           base_ref="master", prompt="fixture prompt", run=self.run)
+                           base_ref="master", prompt="fixture prompt", run=self.fake_run)
 
-    def run(self, command, **kwargs):
+    def fake_run(self, command, **kwargs):
         self.calls.append((command, kwargs))
         if command[0] == "git":
             return subprocess.CompletedProcess(command, 0, "a"*40 + "\n", "")
@@ -49,7 +49,7 @@ class T3LaunchTests(unittest.TestCase):
     def test_timeout_retains_attempt(self):
         def timeout(command, **kwargs):
             if command[0] == "git":
-                return self.run(command, **kwargs)
+                return self.fake_run(command, **kwargs)
             self.calls.append((command, kwargs))
             raise subprocess.TimeoutExpired(command, 90)
         self.kwargs["run"] = timeout
