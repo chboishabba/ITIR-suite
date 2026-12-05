@@ -520,3 +520,57 @@ def test_operator_workbench_is_native_read_only(monkeypatch):
     view["world_truth_paid"] = True
     with pytest.raises(ToolExecutionError):
         native.inspect_relational_family(req)
+
+
+def test_native_recorded_reference_readback_preserves_mismatch(monkeypatch):
+    source = "a" * 64
+    expected = "sha256:" + "b" * 64
+    req = {"action": "recorded_source_reference", "source_revision_ref": "rev",
+           "parser_run_ref": "parser", "consumer_ref": "consumer",
+           "source_sha256": source, "reference_sha256": expected}
+    receipt = {"schema": "slr.native-source-report-reference.v1",
+               "source_revision_ref": "rev", "parser_run_ref": "parser",
+               "consumer_ref": "consumer", "source_sha256": source,
+               "expected_input_sha256": expected, "actual_input_sha256": "sha256:" + "c" * 64,
+               "exact_recorded_reference_equal": False, "semantic_coverage_paid": False,
+               "world_truth_paid": False, "writes_database": False}
+    def load(args):
+        assert args == ["numeric-pnf-native", "verify-source-report-reference",
+                        "rev", "parser", "consumer", source, expected]
+        return receipt
+    monkeypatch.setattr(native, "_native", load)
+    assert native.inspect_relational_family(req)["native_receipt"] is receipt
+    receipt["world_truth_paid"] = True
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(req)
+
+
+def test_native_recorded_manifest_uses_admin_pin_and_bounded_page(monkeypatch):
+    expected = "sha256:" + "d" * 64
+    req = {"action": "recorded_source_reference_page", "source_revision_ref": "rev",
+           "parser_run_ref": "parser", "consumer_ref": "consumer",
+           "reference_sha256": expected, "window_ordinal": 2, "reference_window_limit": 1}
+    monkeypatch.delenv("ITIR_SLR_REFERENCE_MANIFEST", raising=False)
+    monkeypatch.setattr(native, "_native", lambda _: pytest.fail("unpinned manifest"))
+    with pytest.raises(ToolInputError):
+        native.inspect_relational_family(req)
+    monkeypatch.setenv("ITIR_SLR_REFERENCE_MANIFEST", "/admin/gwb-manifest.json")
+    monkeypatch.setenv("ITIR_SLR_REFERENCE_MANIFEST_SHA256", expected)
+    receipt = {"schema": "slr.native-source-report-reference-page.v1",
+               "source_revision_ref": "rev", "parser_run_ref": "parser",
+               "consumer_ref": "consumer", "manifest_sha256": expected,
+               "first_ordinal": 2, "observed_windows": [{"ordinal": 2}],
+               "shared_read_only_transaction": True,
+               "same_snapshot_full_recorded_reference_equal": False,
+               "semantic_coverage_paid": False, "world_truth_paid": False, "writes_database": False}
+    def load(args):
+        assert args == ["numeric-pnf-native", "verify-source-report-reference-page",
+                        "/admin/gwb-manifest.json", expected, "rev", "parser", "consumer", "2", "1"]
+        return receipt
+    monkeypatch.setattr(native, "_native", load)
+    assert native.inspect_relational_family(req)["native_receipt"] is receipt
+    with pytest.raises(ToolInputError):
+        native.inspect_relational_family({**req, "reference_window_limit": True})
+    receipt["first_ordinal"] = 3
+    with pytest.raises(ToolExecutionError):
+        native.inspect_relational_family(req)

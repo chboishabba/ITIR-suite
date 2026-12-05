@@ -866,6 +866,51 @@ def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
                 or meet.get("common_current_authority_snapshot") is not False
                 or transport.get("outside_model_possible") is not True):
             raise ToolExecutionError("Wrong or promotion-bearing native source fibre")
+    elif action in ("recorded_source_reference", "recorded_source_reference_page"):
+        keys = ("source_revision_ref", "parser_run_ref", "consumer_ref")
+        values = [_coordinate(payload, k) for k in keys]
+        expected = _coordinate(payload, "reference_sha256")
+        if (len(expected) != 71 or not expected.startswith("sha256:")
+                or any(ch not in "0123456789abcdef" for ch in expected[7:])):
+            raise ToolInputError("Expected an exact reference SHA-256")
+        if action == "recorded_source_reference":
+            source_sha = _coordinate(payload, "source_sha256")
+            if len(source_sha) != 64 or any(ch not in "0123456789abcdef" for ch in source_sha):
+                raise ToolInputError("Expected an exact source SHA-256")
+            raw = _native(["numeric-pnf-native", "verify-source-report-reference",
+                           *values, source_sha, expected])
+            if (raw.get("schema") != "slr.native-source-report-reference.v1"
+                    or raw.get("source_sha256") != source_sha
+                    or raw.get("expected_input_sha256") != expected
+                    or type(raw.get("exact_recorded_reference_equal")) is not bool):
+                raise ToolExecutionError("Invalid native recorded-source comparison")
+        else:
+            # The manifest path is administrator configuration, never a
+            # caller-supplied arbitrary filesystem locator.
+            manifest = os.environ.get("ITIR_SLR_REFERENCE_MANIFEST")
+            pin = os.environ.get("ITIR_SLR_REFERENCE_MANIFEST_SHA256")
+            if not manifest or not Path(manifest).is_absolute() or pin != expected:
+                raise ToolInputError("The requested manifest is not administrator-pinned")
+            first = payload.get("window_ordinal", 0)
+            limit = payload.get("reference_window_limit", 4)
+            if (type(first) is not int or not 0 <= first < (1 << 31)
+                    or type(limit) is not int or not 1 <= limit <= 128):
+                raise ToolInputError("Invalid native reference page bound")
+            raw = _native(["numeric-pnf-native", "verify-source-report-reference-page",
+                           manifest, expected, *values, str(first), str(limit)])
+            rows = raw.get("observed_windows")
+            if (raw.get("schema") != "slr.native-source-report-reference-page.v1"
+                    or raw.get("manifest_sha256") != expected
+                    or raw.get("first_ordinal") != first
+                    or raw.get("shared_read_only_transaction") is not True
+                    or type(raw.get("same_snapshot_full_recorded_reference_equal")) is not bool
+                    or not isinstance(rows, list) or not 1 <= len(rows) <= limit
+                    or any(not isinstance(row, dict) for row in rows)):
+                raise ToolExecutionError("Invalid native recorded-window comparison")
+        if (any(raw.get(k) != v for k, v in zip(keys, values))
+                or any(raw.get(k) is not False for k in (
+                    "semantic_coverage_paid", "world_truth_paid", "writes_database"))):
+            raise ToolExecutionError("Foreign or promotion-bearing source reference")
     elif action == "registered_source_frontier":
         keys = ("consumer_ref", "source_revision_ref", "parser_run_ref")
         values = [_coordinate(payload, k) for k in keys]
@@ -929,8 +974,10 @@ def get_native_relational_tools():
         title="Inspect native SLR informational comparison",
         description="Reopen native family, recorded syntax parity, local candidate research, source-exact investigation, Mabo formal demands, research frontier, revision or relation coordinates; read only.",
         input_schema={"type": "object", "properties": {
-            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "registered_source_frontier", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading", "source_state_capsule", "verify_source_state_capsule", "expand_source_state_capsule", "operator_family_workbench", "operator_history_index", "operator_history"]},
+            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "registered_source_frontier", "recorded_source_reference", "recorded_source_reference_page", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading", "source_state_capsule", "verify_source_state_capsule", "expand_source_state_capsule", "operator_family_workbench", "operator_history_index", "operator_history"]},
             "demand_id": {"type": "integer", "minimum": 1},
+            "reference_sha256": {"type": "string"},
+            "reference_window_limit": {"type": "integer", "minimum": 1, "maximum": 128},
             "frontier_after": {"type": "string"},
             "frontier_limit": {"type": "integer", "minimum": 1, "maximum": 100},
             "history_after": {"type": "string"},
