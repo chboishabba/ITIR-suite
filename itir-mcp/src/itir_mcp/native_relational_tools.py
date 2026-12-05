@@ -866,6 +866,29 @@ def inspect_relational_family(payload: Mapping[str, Any]) -> dict[str, Any]:
                 or meet.get("common_current_authority_snapshot") is not False
                 or transport.get("outside_model_possible") is not True):
             raise ToolExecutionError("Wrong or promotion-bearing native source fibre")
+    elif action == "registered_source_frontier":
+        keys = ("consumer_ref", "source_revision_ref", "parser_run_ref")
+        values = [_coordinate(payload, k) for k in keys]
+        after = payload.get("frontier_after", "")
+        limit = payload.get("frontier_limit", 32)
+        if (not isinstance(after, str) or len(after.encode("utf-8")) > 4096
+                or "\x00" in after or type(limit) is not int or not 1 <= limit <= 100):
+            raise ToolInputError("Invalid native frontier page bound")
+        raw = _native(["numeric-pnf-native", "registered-source-frontier", *values, after, str(limit)])
+        rows = raw.get("rows")
+        next_after = raw.get("next_after")
+        if (raw.get("schema") != "slr.registered-numeric-source-frontier.v1"
+                or any(raw.get(k) != v for k, v in zip(keys, values))
+                or raw.get("shared_transaction_snapshot") is not True
+                or raw.get("candidate_only") is not True
+                or any(raw.get(k) is not False for k in (
+                    "numeric_closure_paid", "creates_semantic_authority", "writes_database"))
+                or not isinstance(rows, list) or len(rows) > limit
+                or any(not isinstance(row, dict) for row in rows)
+                or (next_after is not None and
+                    (not isinstance(next_after, str) or not rows or len(rows) != limit
+                     or len(next_after.encode("utf-8")) > 4096 or next_after == after))):
+            raise ToolExecutionError("Invalid registered native frontier")
     elif action in ("factor_consumer", "demand_fibre"):
         if action == "factor_consumer":
             keys = ("numeric_run_ref", "document_ref", "snapshot_ref", "packet_sha256", "consumer_axis")
@@ -906,8 +929,10 @@ def get_native_relational_tools():
         title="Inspect native SLR informational comparison",
         description="Reopen native family, recorded syntax parity, local candidate research, source-exact investigation, Mabo formal demands, research frontier, revision or relation coordinates; read only.",
         input_schema={"type": "object", "properties": {
-            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading", "source_state_capsule", "verify_source_state_capsule", "expand_source_state_capsule", "operator_family_workbench", "operator_history_index", "operator_history"]},
+            "action": {"enum": ["family", "revision", "original_relations", "factor_consumer", "demand_fibre", "registered_source_frontier", "source_fibre", "research_frontier", "recorded_parity", "local_research", "investigation", "mabo_formal_demands", "licensed_view_cohort", "query_context_capsule", "expand_query_context_capsule", "signed_query_frontier", "heterogeneous_event_review", "heterogeneous_event_page_index", "heterogeneous_event_page", "heterogeneous_name_demand", "heterogeneous_member_candidates", "family_closure", "family_name_routes", "family_protected_reading", "expand_family_protected_reading", "source_state_capsule", "verify_source_state_capsule", "expand_source_state_capsule", "operator_family_workbench", "operator_history_index", "operator_history"]},
             "demand_id": {"type": "integer", "minimum": 1},
+            "frontier_after": {"type": "string"},
+            "frontier_limit": {"type": "integer", "minimum": 1, "maximum": 100},
             "history_after": {"type": "string"},
             "history_limit": {"type": "integer", "minimum": 1, "maximum": 100},
             "archive_sha256": {"type": "string"},
