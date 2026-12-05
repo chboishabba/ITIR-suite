@@ -1316,6 +1316,30 @@ Acceptance criteria:
 - Protected singleton obligations and negative-evidence pointers survive snapshot
   compression without loss.
 
+- For an explicitly selected native source/query family (WIKI-US-04 /
+  SL-US-41; SLR-US-09 / ITIR-US-26), receive a query-context capsule with
+  original source/revision/span/producer coordinates, signed proof support,
+  unresolved and unavailable pair states, exact residual occurrences,
+  acquisition obligations, review/lifecycle and reopening references.
+  Neither a shorter rendering nor a shared topic/QID proves sufficiency.
+- The compact carrier declares omitted inline payloads and preserves the
+  canonical source/review/referee owners. Report actual compact JSON byte
+  lengths against the full readback; a negative saving is a valid result.
+  Do not report token savings or global semantic compression from byte counts.
+- Expand by the capsule digest and exact existing source/referee coordinates;
+  reproduce the complete current native readback or hold on changed
+  source, revision, query, receipt, review or acquisition state. Do not
+  overwrite a historical capsule or infer a fresh licence from stale context.
+- GWB acceptance: original English/Simple/other edition source receipts,
+  native exact residual inverse, repeated digest, expansion and wrong/stale
+  digest control, preserved positive/negative/contested/zero/unavailable
+  differences. A shared office-only summary must fail a distinct-holder
+  consumer (GWB/GHWB); explicit interval query may use the original bounded
+  licence. The rest of the protected AO frontier and access policy remain
+  separately governed; this capsule does not replace StateCapsule or grant
+  permission to retrieve restricted material.
+
+
 ### SLR-US-07 / ITIR-US-24: Federated Capability & Local Machine Sovereignty Enforcement
 As a participating node operator in a federated mesh, I want to delegate bounded
 capabilities to remote generative agents while retaining strict local sovereignty
@@ -1538,3 +1562,99 @@ Acceptance criteria:
 - Wiki entities and claims integrate seamlessly into SensibLaw review bundles.
 - Primary evidence and crowd-sourced claims remain strictly segregated in the UI.
 - Narrative drift and retroactive edits are clearly surfaced on the timeline.
+- Compare ordinary, Simple, multilingual and Abstract Wikipedia views against
+  an explicit typed query family, retaining independent edition/revision,
+  source spans or constructor/argument inverses, qualifiers and provenance.
+  A shared QID, role-shape or translated label is retrieval evidence, never
+  sufficient proof of query equivalence or source independence.
+- For independently licensed answers, display preserved, lost and gained
+  positive/negative proof support in both directions; preserve contested,
+  checked zero, unlicensed, unavailable and unsearched states separately.
+  Abstraction or simplification is acceptable only for the declared consumer
+  when its proof-bearing distinctions are preserved.
+- GWB Q207 ordinary/Simple/another edition, original JMD EntityData and
+  independent book are the end-to-end acceptance cohort. Finnish/English
+  UMK/Eurovision and recurring-event-edition type/order cases exercise
+  bounded repair and explicit scope/applicability witnesses. Actual pinned
+  inputs are required; historical diagnosis alone is not acceptance.
+- Feed justified type-pressure residuals into the existing WIKI-1/S29
+  modeled repair and review flow, showing before/after consumer effects,
+  unchecked consumers and exact original statement GUIDs. Never auto-edit
+  or infer a global ontology fact from a review proposal.
+
+
+
+## SLR-US-09 / ITIR-US-26: Consumer-relative investigation gap and evidence routing
+
+As an investigator comparing independent narratives, different manifestations of
+one source, or competing legal/research propositions, I want one inspectable
+source-bound investigation frontier that distinguishes representation gaps,
+missing observations, ambiguous correspondence, unresolved context and
+semantic discriminators, formal proof obligations, and access/review holds.
+I want existing preflight, typed/spectral similarity, exact gap accounting,
+native candidate retrieval, and governed acquisition to be used in their
+appropriate lanes rather than a new generic similarity score or proof engine.
+
+Typical flow:
+- Open an actual revision-pinned comparison family. See directional residuals
+  with exact occurrence inverse, source provenance, and recorded transport
+  witnesses; structural coincidence alone is not semantic correspondence.
+- Inspect each gap with its existing acquisition obligation, review, lifecycle,
+  candidate hypotheses, candidate route dispositions and explicit missing
+  routes. Missing information, denial, conflict, and unavailable source remain
+  distinct. Query-specific adequacy can be paid independently of world closure.
+- Reuse SLR native local/typed candidate retrieval and provider route owners.
+  Calibrate explicit costs and discrimination value before Pareto selection.
+  Review and acquire through existing permitted providers; re-enter the
+  current consumer with acquired/reviewed evidence, retaining negative outcomes.
+- For an actual source-bound formal demand (e.g. the existing Mabo proof graph),
+  use the existing formal inspect/discover/route/refine surfaces with exact
+  demand, obligation, statement digest and target prover. Empirical residuals
+  do not become formal demands because a theorem looks similar.
+- AO inspects the exact candidate work/evidence references and canonical thread
+  binding via existing AO-OP-1, frontier and work-packet owners. Unbound or
+  ambiguous thread mapping, missing evaluator, unavailable provider, or
+  unverified receipt is an explicit hold, not automatic dispatch.
+- Review the resulting evidence and potential reopening cone. Only a durable
+  reviewed change can trigger actual selective reopening; prior unaffected
+  source evidence remains unchanged.
+
+Acceptance criteria:
+- Actual same-manifestation and independent-document controls, including
+  additional right-only coordinates, paraphrase, absent context, opposite
+  signs, source genealogy and revision change. Every gap occurrence and
+  hypothesis retains source/consumer inverse.
+- Existing native investigation readback distinguishes recorded-but-unlicensed
+  correspondence, unobserved context and genuine semantic discriminators;
+  route state and Pareto dispositions derive from native durable queues.
+- Actual Mabo source -> reviewed evidence -> competing proposition fibre ->
+  residual -> open proof obligation -> exact formal demand -> certified
+  evidence trace. Formal payment cannot establish legal outcome, applicability
+  or unrestricted semantic truth. Prefixed digest identity survives routing.
+- Selected-thread bounded formal gap evaluation, source-bound AO handoff,
+  no whole-corpus text sweep, no silent semantic/proof promotion, no execution
+  merely from a route suggestion, no autonomous dispatch on missing authority.
+- Repeated inspection is deterministic at the same native revision; affected
+  review/re-entry and unaffected receipts can be inspected. Show candidate
+  vs verified formal evidence separately. Demonstrate a real local research
+  move and a genuinely governed acquisition/re-entry path, not only fixture
+  or hypothesis counts.
+
+Status: integrated acceptance contract; individual producer implementations
+exist and bounded relational inspection is being attached. Full journey
+acceptance is not claimed.
+
+### 2026-11-29 — shared GWB acceptance status (not new stories)
+WIKI-US-04/SL-US-41, SL-US-08, ITIR-US-17: SLR #80 committed multiview reconciliation records en/Simple/es exact native source persistence, original indexed JMD kernel receipts and unique checked predicate inverses; full numeric source charts and positive office year/day family, independent book/KB comparisons and UI remain open. SLR b2cf0f0 separates local PG export, golden Colab replay and local native publication/meet/family/capsule; candidate comparison can proceed even when semantic attachment or Abstract interpretation is held. No candidate output is a source licence. SLR-US-05/ITIR-US-22: Lean #125 71b6a336 operator build accepted and theorem declaration emitted, but independent commit-bound certification, source-specific exact demand and actual transactional payment remain open. SLR-US-06/ITIR-US-23: native capsule and exact expansion owner exists; full multiview, actual stale-on-change and protected AO/access acceptance open. SLR-US-09/ITIR-US-26: native Abstract candidate branchwise acquisition, tester/validator invocation and request inverse exist; runtime selection, type/tester acceptance and historical lookup remain unpaid; 152 pending is graph debt, not necessarily every consumer's frontier. Actual review/reentry, selective reopening and governed acquisition must be exercised on real source family, not fixture counts. SL-US-13/15/16/24 and ITIR-US-14 integrated chronology/provenance/contestation still open; SL-US-19/20/21 Mabo/legal transfer follows bounded wiki gates. Preserve original acceptance criteria, no new authority, no completed story inferred from build/tests alone.
+
+### 2026-11-29 — bidirectional event coverage and reversible book condensation (WIKI-US-04 / SL-US-41, SL-US-08, SL-US-24, SLR-US-06/09 / ITIR-US-23/26)
+User wants events present in wiki but not book and vice versa, plus a less verbose book reading surface. Acceptance extends existing stories, not a separate parser/score/store. Present source-local event occurrences with original spans, participants, temporal/attribution context and every alternative inverse; display shared candidates, wiki-only and book-only retrieval residuals, weak/ambiguous candidates and unsearched/unavailable lanes separately. Absence of candidate is not source-level semantic absence; show recorded prefix/coverage and actual source licence if available. Preserve all original relations when grouping exact same head occurrence. Show book source-region MP candidate ranking using native Rust and original DASHI protected union; source-specific null, feature/row coordinates, dependence, retained and remainder receipts, no lexical hardcoded fluff lists. Do not drop rare events, opposite signs, unsearched/unresolved or protected formal/reviewed evidence; reversible optional display reduction, exact expansion and declared consumer sufficiency, reviewed omission and stale-on-change controls before hiding prose. MP bulk is not semantic irrelevance or truth. Original book remains immutable. SLR ea143b0 accepted three golden views, carrier 5 PASS, CLI PASS, six native numeric packets reopened and three office attachments candidate-ready; no semantic authority. SLR 1283bb4 implements seed repair, scoped positive/negative families, distinct year/day query and capsule readback, optional existing thin ITIR family/investigation/frontier/signed query inspection. SLR 1cbf3cd provides native bidirectional event retrieval and bounded MP candidate diagnostic; no actual wiki/book result or prose omission claimed. Remaining live acceptance: actual access-bound family and six ordered comparisons per cohort; three independently verified direct pairs per each year/day query, governed acquisition and review/reentry, capsule stale-on-change, actual book coverage and source-region reduction, integrated UI/AO. ITIR must call Rust; Python orchestration only. Legal and Abstract transfer gates retained.
+
+### 2026-11-29 — source-generated investigation demands and actual result usability gate
+SLR #80 59170aa operator accepted native candidate positive/negative families and candidate referee handoff, access:native-pnf-p3b, all 6 packets reopened, 7 overlap tests and 3 stage tests passed. Event retrieval: 1709 wiki occurrences, 36 book heads in supplied parser prefix, 1457/14 unmatched candidates, 19 book ambiguous and 3 weak, 975 missing original tags. MP 36x32, 3 above-edge modes diagnostic only. Full event rows not committed; no precision, whole-book absence or prose omission claim. SLR becf191 adds separate dependent-feature partner status (two-witness bound, complete feature postings retained), source-bound proper-name atom demand nominations and compact occurrence demand inventory. WIKI-US-04/SL-US-41, SL-US-24, SLR-US-09/ITIR-US-26 must support book-to-Wikipedia/Wikidata and reverse research: original mention and event -> native name/span/reference alternatives -> exact candidate provider identity/revision -> governed acquisition -> native indexed observation -> reciprocal source comparison -> reviewed evidence -> selective reopening. Hypothetical Condoleezza Rice example is not a claim of a particular book occurrence. Preserve all occurrence provenance, alias ambiguity, event time and attribution; no hardcoded QID, no uncontrolled crawl. Full-name expansion, actual provider candidate resolution and reviewed acquisition are open. User-facing acceptance requires inspection of real source-bearing rows and actual questions answered, not just fixture/test/aggregate counts. ITIR consumes native output through thin interfaces; no Python semantic layer.
+
+### 2026-11-29 — source-generated investigation and usability implementation tranche
+SLR #80 1d4af59 builds on accepted 59170aa. New native source-wide original name demand inventory and exact terminal-token book expansion, full-name/component/entity alternatives joined to event atoms by checked literal containment; non-name entity types retained without page-search route. Native provider bounded candidate search, exact search-response replay before explicit QID choice, revision-pinned RDF and selected original article wikitext acquisition, no inferred identity or access grant. Reversible source-region reading surface includes gaps, candidate MP ranking, exact duplicate occurrence grouping and all original rows; no actual omission or calibrated relevance claim. Full event overlap emits original-source-bearing deterministic review samples and digest-bound local artifacts. ITIR heterogeneous_event_review calls native bounded review using operator-owned indexed receipt path, no caller arbitrary path and no Python semantic matcher. Actual full-source execution, source-specific null, canonical article prose ingest, reviewed identity and genuine governed acquisition residual/authority, independent proof and payment, and product usability review remain gates. No request to run intermediate cuts; local verification only when implementation endpoint ready. No CI/lock changes.
+
+### 2026-11-29 — full book checked incidence, operational progress and paginated review
+Operator 5ba9fd3 reported 13,773 coarse book predicate heads, 1,471 wiki occurrences, 872 MB local overlap, numeric tests 60 PASS, overlap 11 PASS, CLI PASS. Do not infer complete PDF coverage or semantic event identity. SLR 552474b includes checked direct dependency projection across original persisted batches, extended heads, source/POS/region inverse and exact historical packet anchor; original batch factors kept once, no fabricated numeric token IDs. Reconcile changed head counts, canonical-source coverage and wiki revision inventory on actual rerun. Native reusable progress heartbeat and scope-bound checkpoint ETA expose elapsed/rate/remaining/holds and staged versus committed counts. Native paged event inventory (64 rows/page, manifest and page SHA, exact full expansion) preserves original factor refs and per-relation factor batch index. ITIR new read-only page index/page/name demand actions accept only operator-configured artifact directory and digest, caller bounded lane/page/row, no semantic Python and no whole 872 MB reload. Full artifact creation still materializes overlap once, page mode is opt-in to preserve legacy callers. Actual human review, canonical PDF coverage, provider/governed reentry, source-specific MP omission and referee payment remain acceptance gates. New tests unexecuted in author environment.
