@@ -20,6 +20,9 @@ postgres = ["psycopg[binary]>=3.1"]
 
 [project.scripts]
 itir-mcp = "itir_mcp.__main__:main"
+itir-chatgpt-acp = "itir_mcp.native_acp_transport:main"
+itir-chatgpt-worker-invoke-once = "itir_mcp.native_acp_transport:invoke_once"
+itir-ao-t3-launch = "itir_mcp.ao_t3_launch:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
