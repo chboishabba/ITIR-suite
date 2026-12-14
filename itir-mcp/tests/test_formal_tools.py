@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import pytest
+
+from itir_mcp.contracts import ToolInputError
 from itir_mcp.formal_tools import _digest, get_formal_tools
 
 
@@ -23,7 +26,15 @@ class FakePreflight:
         return {"prefix": prefix}
 
     def proof_route_for_obligation(self, query, **kwargs):
-        return {"query": query, "kwargs": kwargs}
+        limit = kwargs.pop("limit")
+        return {"query": query, **kwargs, "route_id": "route",
+                "external_route_id": "external-route", "absence_status": "search_incomplete",
+                "debt_kind": "discovery-debt", "recommended_backend": "repository-discovery",
+                "generation_permitted": False, "authority": "routing-only",
+                "establishes_proof": False, "translation_establishes_proof": False,
+                "discovery": {"query": query, "limit": limit},
+                "matches": [{"kind": "live", "symbol_id": f"owner:{i}", "similarity": None}
+                            for i in range(3)]}
 
     def da51_resolve(self, address):
         return {"address": address}
@@ -52,11 +63,55 @@ def test_similarity_and_route_cannot_establish_proof():
     tools = handlers()
     similar = tools["itir.formal.inspect"]({
         "action": "related_symbols", "symbol": "prove"})
-    routed = tools["itir.formal.route"]({"query": "obligation"})
+    routed = tools["itir.formal.route"]({"query": "obligation",
+        "demand_ref": "demand", "external_obligation_ref": "obligation",
+        "statement_digest": "statement", "limit": 2})
     assert similar["authority_kind"] == "similarity"
     assert routed["authority_kind"] == "obligation_routing"
     assert not similar["establishes_proof"]
     assert not routed["establishes_proof"]
+
+
+def test_route_retains_exact_scope_and_one_discovery_under_the_requested_limit():
+    route = handlers()["itir.formal.route"]
+    request = {"query": "goal", "demand_ref": "d", "external_obligation_ref": "o",
+               "statement_digest": "s", "target_prover": "agda", "limit": 2}
+    result = route(request)
+    binding = result["route_binding"]
+    assert all(binding[k] == request[k] for k in request if k != "limit")
+    assert binding["requested_limit"] == 2
+    assert binding["external_route_id"] == "external-route"
+    assert binding["generation_permitted"] is False
+    assert result["discovery"]["evidence_digest"] == _digest({"query": "goal", "limit": 2})
+    assert result["candidate_matches"] == [
+        {"kind": "live", "symbol_id": "owner:0", "similarity": None},
+        {"kind": "live", "symbol_id": "owner:1", "similarity": None}]
+    assert result["candidate_match_count"] == 3
+    assert result["candidate_matches_truncated"] is True
+    assert result["establishes_proof"] is False
+    for bad in (0, 51, True, "2"):
+        with pytest.raises(ToolInputError):
+            route({**request, "limit": bad})
+
+
+def test_route_rejects_foreign_scope_and_missing_discovery():
+    class Foreign(FakePreflight):
+        def proof_route_for_obligation(self, query, **kwargs):
+            raw = super().proof_route_for_obligation(query, **kwargs)
+            raw["statement_digest"] = "foreign"
+            return raw
+    class Missing(FakePreflight):
+        def proof_route_for_obligation(self, query, **kwargs):
+            raw = super().proof_route_for_obligation(query, **kwargs)
+            del raw["discovery"]
+            return raw
+    request = {"query": "goal", "demand_ref": "d", "external_obligation_ref": "o",
+               "statement_digest": "s"}
+    for provider in (Foreign, Missing):
+        route = {spec.name: handler for spec, handler in get_formal_tools(
+            tools_provider=provider)}["itir.formal.route"]
+        with pytest.raises(ToolInputError):
+            route(request)
 
 
 def test_interactive_success_cannot_self_certify():

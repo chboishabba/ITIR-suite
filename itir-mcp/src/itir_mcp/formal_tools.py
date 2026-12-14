@@ -71,6 +71,53 @@ def _bounded_limit(data: Mapping[str, Any]) -> int:
     return limit
 
 
+def _obligation_route_candidate(raw: Any, scope: dict[str, str],
+                                limit: int) -> dict[str, Any]:
+    """Project one existing router observation without dropping its join keys.
+
+    The summary remains display-only. A route binding is a discovery
+    coordinate, not a certified theorem or an immutable referee receipt.
+    """
+    if (not isinstance(raw, dict) or raw.get("authority") != "routing-only"
+            or raw.get("establishes_proof") is not False
+            or raw.get("translation_establishes_proof") is not False):
+        raise ToolInputError("invalid candidate-only obligation route")
+    if any(raw.get(key) != value for key, value in scope.items()):
+        raise ToolInputError("obligation route does not match the requested scope")
+    binding = dict(scope)
+    for key in ("route_id", "external_route_id", "absence_status",
+                "debt_kind", "recommended_backend"):
+        value = raw.get(key)
+        if not isinstance(value, str) or not value.strip() or len(value) > MAX_CHARS:
+            raise ToolInputError(f"invalid route coordinate: {key}")
+        binding[key] = value
+    if type(raw.get("generation_permitted")) is not bool:
+        raise ToolInputError("missing route generation disposition")
+    discovery, matches = raw.get("discovery"), raw.get("matches")
+    if not isinstance(discovery, dict) or not isinstance(matches, list):
+        raise ToolInputError("route omitted its discovery observation or matches")
+    projected = []
+    for match in matches[:limit]:
+        if (not isinstance(match, dict)
+                or any(not isinstance(match.get(key), str)
+                       or len(match[key]) > MAX_CHARS
+                       for key in ("kind", "symbol_id"))
+                or (match.get("similarity") is not None
+                    and type(match["similarity"]) not in (float, int))):
+            raise ToolInputError("invalid candidate match")
+        projected.append({key: match.get(key) for key in
+                          ("kind", "symbol_id", "similarity")})
+    return {
+        **_candidate("obligation_routing", raw),
+        "route_binding": {**binding, "requested_limit": limit,
+                          "generation_permitted": raw["generation_permitted"]},
+        "discovery": _candidate("similarity", discovery),
+        "candidate_matches": projected,
+        "candidate_match_count": len(matches),
+        "candidate_matches_truncated": len(matches) > limit,
+    }
+
+
 def _receipt_hold(reason: str, evidence: Any) -> dict[str, Any]:
     return {
         "status": "held", "kernel_handoff_eligible": False,
@@ -183,9 +230,19 @@ def get_formal_tools(
         tools = provider()
         action = str(data.get("action", "proof_route_for_obligation"))
         if action == "proof_route_for_obligation":
-            kwargs = {k: data[k] for k in ("demand_ref", "external_obligation_ref",
-                      "statement_digest", "target_prover") if k in data}
-            raw = tools.proof_route_for_obligation(_required(data, "query"), **kwargs)
+            # The preflight owner already performs discovery inside routing.
+            # Forward the caller's bound instead of silently using its default.
+            scope = {key: _required(data, key).strip() for key in
+                     ("query", "demand_ref", "external_obligation_ref", "statement_digest")}
+            target = data.get("target_prover", "lean")
+            if not isinstance(target, str) or target.strip().lower() not in {"agda", "lean"}:
+                raise ToolInputError("target_prover must be agda or lean")
+            scope["target_prover"] = target.strip().lower()
+            limit = _bounded_limit({"limit": data.get("limit", 50)})
+            raw = tools.proof_route_for_obligation(
+                scope["query"], limit=limit,
+                **{key: value for key, value in scope.items() if key != "query"})
+            return _obligation_route_candidate(raw, scope, limit)
         elif action == "da51_resolve":
             raw = tools.da51_resolve(_required(data, "address"))
         elif action == "formal_evidence_for_obligation":
