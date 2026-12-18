@@ -1,7 +1,7 @@
 # Deterministic formal gap join (no AO orchestrator)
 
-A batch invocation of the **existing** `itir.formal.inspect` and
-`itir.formal.route` functions. It neither creates a new semantic engine nor
+A batch invocation of the **existing** `itir.formal.route` function, retaining
+its own discovery observation. It neither creates a new semantic engine nor
 invokes any LLM or orchestration services.
 
 ## Why it exists
@@ -10,9 +10,9 @@ The Agda preflight service already knows source declarations, related symbols,
 proof-owner discovery, requirements and dependency closures. The ITIR formal
 MCP already supplies bounded, candidate-only inspect and obligation-routing
 receipts. Rather than duplicating any of that, `scripts/formal_gap_join.py`
-takes explicit *formal obligations* and runs the two tools as a deterministic
-join. An external orchestrator may invoke the script, but the script never
-dispatches an agent.
+takes explicit *formal obligations* and uses one existing route call per
+obligation. Discovery is performed by the route owner itself. An external
+orchestrator may invoke the script, but the script never dispatches an agent.
 
 The separate `formalverification/lean2agda` translator is a **candidate
 transport implementation**, not the gap-finding service. Its issue #61 is
@@ -121,3 +121,34 @@ translation cycle nor the two required independent kernel receipts has
 yet been executed and paid by this effort.
 
 No unpublished DASHI source is supplied to upstream maintainers.
+
+
+## 15 December 2026 — single-observation gap join
+
+Existing owners, not a new proof engine: DASHI [ProofRouter](https://github.com/chboishabba/dashi_agda/blob/9f1bbba7f0c11f1bff65991bdb8cb3855984398b/tools/agda_preflight/agda_preflight/proof_router.py) and [ExternalProofRouter](https://github.com/chboishabba/dashi_agda/blob/9f1bbba7f0c11f1bff65991bdb8cb3855984398b/tools/agda_preflight/agda_preflight/external_proof_bridge.py), JMD's original producer programme, [SLR #79](https://github.com/chboishabba/slr/pull/79) authenticated re-entry, and [SLR #83](https://github.com/chboishabba/slr/pull/83) recurrent execution. See [existing DA51–SLR contract](da51_slr_formal_evidence_artifact_contract_v1_20261017.md). This glue repair is an ITIR extension, not authorship of SOLFUNMEME or its original objective.
+
+The old batch performed an independent inspect and then routing, even though routing internally ran discovery again. The route facade ignored the caller's limit, and the alphabetically condensed display summary was insufficient as a stable join surface. The repaired [facade](../../itir-mcp/src/itir_mcp/formal_tools.py) forwards the bound, requires an exact candidate-only response for the requested demand/obligation/statement/query/target, and projects explicit route keys and bounded candidate matches from that same observation. The [batch](../../scripts/formal_gap_join.py) validates all input identities before route calls, preserves the original provider digests and emits one route-derived discovery projection per obligation. The previous display summary remains available; it is not a full machine-readable proof object. Match projection truncation is separate from search completeness. Logical route IDs are routing coordinates, not immutable historical observations; do not infer an immutable referee binding from them.
+
+```plantuml
+@startuml
+actor Consumer
+participant "ITIR gap join" as Glue
+participant "Existing DASHI proof router" as Router
+participant "Existing preflight index" as Index
+participant "Independent checker / SLR" as Check
+Consumer -> Glue : demand, statement, target, limit
+Glue -> Router : one route request
+Router -> Index : discover within bound
+Index --> Router : candidate observations
+Router --> Glue : route and same discovery
+Glue --> Consumer : exact join keys, bounded matches, residual
+note over Glue, Check
+A candidate route cannot discharge a theorem.
+Independent certification and current-scope re-entry remain separate.
+end note
+@enduml
+```
+
+ZKP scope: O = existing producers and SLR referee; R = exact scoped routing and bounded discovery; C = existing ITIR glue and DASHI route owner; S = current requested coordinates and route observation; L = candidate-only projection, no authority promotion; P = existing reuse review or remaining acquisition route; G = independent checker/current-scope authority; F = provider freshness, actual donor transport and native runtime acceptance. Preconditions: valid batch and exact provider contract; postconditions: no duplicated inspect call, retained route and discovery coordinates, no proof payment.
+
+Acceptance: [facade tests](../../itir-mcp/tests/test_formal_tools.py) and [batch tests](../../tests/test_formal_gap_join.py) cover bound forwarding, exact scope, foreign/missing observations, invalid batches before provider calls, candidate-only authority and deterministic output. On n valid obligations the batch dispatches n route calls, with zero independent inspect calls, instead of n inspect plus n route calls. This is a call-count result, not a measured native latency or a claim of complete discovery. Existing live provider/SLR kernel/database and GWB two-consumer acceptance remain open. No new production Python semantics, index, checker, or autonomous agent. Standards guidance is applied as traceable scope, least privilege, validation and explicit user-facing residuals; no certification or formal standards conformance claimed.

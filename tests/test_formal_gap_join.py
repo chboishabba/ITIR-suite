@@ -1,4 +1,4 @@
-"""Offline negative controls for the read-only ITIR formal gap-join CLI."""
+"""Offline negative controls for the existing ITIR formal gap-join CLI."""
 import importlib.util
 import pathlib
 import unittest
@@ -19,59 +19,100 @@ class GapJoinTests(unittest.TestCase):
         }
 
     @staticmethod
-    def good(kind):
+    def good(payload):
         return {"candidate_only": True, "establishes_proof": False,
-                "authority_kind": kind, "summary": {"results": []}}
+                "authority_kind": "obligation_routing", "summary": {},
+                "evidence_digest": "b"*64,
+                "route_binding": {
+                    **{k: payload[k] for k in ("query", "demand_ref",
+                        "external_obligation_ref", "statement_digest", "target_prover")},
+                    "requested_limit": payload["limit"], "route_id": "route",
+                    "external_route_id": "external-route", "absence_status": "search_incomplete",
+                    "debt_kind": "discovery-debt", "recommended_backend": "repository-discovery",
+                    "generation_permitted": False},
+                "discovery": {"candidate_only": True, "establishes_proof": False,
+                              "authority_kind": "similarity", "summary": {},
+                              "evidence_digest": "c"*64},
+                "candidate_matches": [], "candidate_match_count": 0,
+                "candidate_matches_truncated": False}
 
-    def test_candidate_only_with_exact_statement_digest(self):
+    def test_one_route_and_exact_statement_digest(self):
         seen = []
-        def inspect(payload):
-            seen.append(("inspect", payload))
-            return self.good("similarity")
         def route(payload):
-            seen.append(("route", payload))
-            return self.good("obligation_routing")
-        output = mod.join_one(self.item, inspect, route)
+            seen.append(payload)
+            return self.good(payload)
+        output = mod.join_one({**self.item, "limit": 3}, route)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0]["statement_digest"], "a"*64)
+        self.assertEqual(seen[0]["limit"], 3)
+        self.assertEqual(output["route"]["binding"]["external_route_id"], "external-route")
+        self.assertEqual(output["discovery"]["provider_evidence_digest"], "c"*64)
+        self.assertTrue(output["shared_route_discovery"])
         self.assertTrue(output["candidate_only"])
         self.assertFalse(output["discharges_obligation"])
-        self.assertEqual(seen[1][1]["statement_digest"], "a"*64)
-        self.assertEqual(seen[1][1]["target_prover"], "lean")
 
     def test_refuse_actor_supplied_promotion(self):
-        def fake(_):
-            return {"candidate_only": False, "establishes_proof": True}
         with self.assertRaisesRegex(ValueError, "non-candidate"):
-            mod.join_one(self.item, fake, fake)
+            mod.join_one(self.item, lambda _: {"candidate_only": False, "establishes_proof": True})
+        def promoted_discovery(payload):
+            r = self.good(payload)
+            r["discovery"]["establishes_proof"] = True
+            return r
+        with self.assertRaisesRegex(ValueError, "non-candidate"):
+            mod.join_one(self.item, promoted_discovery)
 
-    def test_no_duplicate_obligations(self):
-        def fake(_):
-            return self.good("similarity")
+    def test_refuse_missing_or_foreign_binding(self):
+        for key in ("statement_digest", "demand_ref", "requested_limit"):
+            def fake(payload):
+                r = self.good(payload)
+                r["route_binding"][key] = "foreign"
+                return r
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "scope"):
+                mod.join_one(self.item, fake)
+        def missing(payload):
+            r = self.good(payload)
+            del r["discovery"]
+            return r
+        with self.assertRaisesRegex(ValueError, "route discovery"):
+            mod.join_one(self.item, missing)
+
+    def test_no_duplicate_or_invalid_batch_before_provider(self):
+        def forbidden(_):
+            raise AssertionError("must not invoke provider")
         with self.assertRaisesRegex(ValueError, "Duplicate"):
-            mod.run([self.item, self.item], fake, fake)
+            mod.run([self.item, self.item], forbidden)
+        with self.assertRaises(ValueError):
+            mod.run([self.item, {**self.item, "obligation_ref": "other",
+                                 "statement_digest": "bad"}], forbidden)
 
-    def test_reject_invalid_digest_and_prover(self):
-        def fake(_):
-            return self.good("similarity")
+    def test_reject_invalid_digest_prover_and_demand(self):
         for override in ({"statement_digest": "incorrect"},
-                         {"target_prover": "ai"}):
-            with self.subTest(override=override):
-                with self.assertRaises(ValueError):
-                    mod.join_one({**self.item, **override}, fake, fake)
+                         {"target_prover": "ai"}, {"demand_ref": 42},
+                         {"demand_ref": ""}):
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                mod.join_one({**self.item, **override}, self.good)
 
     def test_bounded_batch(self):
-        def fake(_):
+        def forbidden(_):
             raise AssertionError("must not invoke provider")
         with self.assertRaisesRegex(ValueError, "bounded batch"):
-            mod.run([self.item] * 501, fake, fake)
+            mod.run([self.item] * 501, forbidden)
+
+    def test_match_projection_count_is_not_search_completeness(self):
+        def bad(payload):
+            r = self.good(payload)
+            r["candidate_match_count"] = 20
+            return r
+        with self.assertRaisesRegex(ValueError, "projection"):
+            mod.join_one(self.item, bad)
 
     def test_deterministic_and_no_proof_promotion(self):
-        def fake(_):
-            return self.good("similarity")
         b = {**self.item, "obligation_ref": "second"}
-        result = mod.run([b, self.item], fake, fake)
+        result = mod.run([b, self.item], self.good)
         self.assertEqual([x["obligation_ref"] for x in result],
                          ["DASHI.Obligation.Hecke", "second"])
         self.assertTrue(all(x["establishes_proof"] is False for x in result))
+        self.assertEqual(result, mod.run([self.item, b], self.good))
 
 
 if __name__ == "__main__":

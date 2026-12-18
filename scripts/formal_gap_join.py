@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Deterministic, read-only formal gap join over existing itir.formal tools.
+"""Deterministic formal gap join over the existing itir.formal.route tool.
 
 Consumes newline-delimited obligation requests, emits newline-delimited
-candidate-only, source-bound inspect/route receipts. This is NOT an LLM agent,
+candidate-only, source-bound discovery/route projections from the same observation.
+This is NOT an LLM agent,
 theorem prover, database, indexer or source-translator.
 
 Example:
@@ -52,7 +53,8 @@ def normalize(item: Mapping[str, object]) -> dict[str, object]:
         raise ValueError("limit must be 1..50")
     return {"obligation_ref": identity, "query": query,
             "target_prover": target, "statement_digest": digest.lower(),
-            "limit": limit, "demand_ref": str(item.get("demand_ref") or identity)}
+            "limit": limit, "demand_ref": (_nonempty(item, "demand_ref")
+                                            if "demand_ref" in item else identity)}
 
 
 def _safe_candidate(value: Any, label: str) -> dict[str, object]:
@@ -63,29 +65,50 @@ def _safe_candidate(value: Any, label: str) -> dict[str, object]:
         raise ValueError(f"{label} returned non-candidate or proof-promoting evidence")
     return {"authority_kind": str(value.get("authority_kind", "unknown")),
             "evidence_digest": _fingerprint(value),
+            "provider_evidence_digest": _nonempty(value, "evidence_digest"),
             "candidate_only": True, "establishes_proof": False,
             "summary": value.get("summary")}
 
 
 def join_one(obligation: Mapping[str, object],
-             inspect: Callable[[Mapping[str, object]], dict],
              route: Callable[[Mapping[str, object]], dict]) -> dict:
     row = normalize(obligation)
-    search = inspect({"action": "discover", "query": row["query"], "limit": row["limit"]})
-    routed = route({"action": "proof_route_for_obligation",
-                    "query": row["query"],
-                    "external_obligation_ref": row["obligation_ref"],
-                    "demand_ref": row["demand_ref"],
-                    "statement_digest": row["statement_digest"],
-                    "target_prover": row["target_prover"]})
+    scope = {"query": row["query"], "external_obligation_ref": row["obligation_ref"],
+             "demand_ref": row["demand_ref"], "statement_digest": row["statement_digest"],
+             "target_prover": row["target_prover"]}
+    routed = route({"action": "proof_route_for_obligation", **scope,
+                    "limit": row["limit"]})
+    route_candidate = _safe_candidate(routed, "proof_route_for_obligation")
+    binding = routed.get("route_binding")
+    if (not isinstance(binding, dict)
+            or any(binding.get(key) != value for key, value in scope.items())
+            or binding.get("requested_limit") != row["limit"]):
+        raise ValueError("route binding does not match the requested scope")
+    for key in ("route_id", "external_route_id", "absence_status",
+                "debt_kind", "recommended_backend"):
+        _nonempty(binding, key)
+    if type(binding.get("generation_permitted")) is not bool:
+        raise ValueError("missing route disposition")
+    discovery = _safe_candidate(routed.get("discovery"), "route discovery")
+    matches = routed.get("candidate_matches")
+    count = routed.get("candidate_match_count")
+    truncated = routed.get("candidate_matches_truncated")
+    if (not isinstance(matches, list) or type(count) is not int or count < 0
+            or len(matches) != min(count, row["limit"])
+            or type(truncated) is not bool or truncated != (count > row["limit"])):
+        raise ValueError("inconsistent bounded route match projection")
     return {
         "schema": "itir.formal.gap-join.v1",
         "obligation_ref": row["obligation_ref"],
+        "demand_ref": row["demand_ref"],
         "statement_digest": row["statement_digest"],
         "target_prover": row["target_prover"],
         "query_digest": _fingerprint(row["query"]),
-        "discovery": _safe_candidate(search, "discover"),
-        "route": _safe_candidate(routed, "proof_route_for_obligation"),
+        "discovery": discovery,
+        "route": {**route_candidate, "binding": binding,
+                  "candidate_matches": matches, "candidate_match_count": count,
+                  "candidate_matches_truncated": truncated},
+        "shared_route_discovery": True,
         "candidate_only": True,
         "establishes_proof": False,
         "discharges_obligation": False,
@@ -93,27 +116,22 @@ def join_one(obligation: Mapping[str, object],
 
 
 def run(inputs: list[Mapping[str, object]],
-        inspect: Callable[[Mapping[str, object]], dict],
         route: Callable[[Mapping[str, object]], dict]) -> list[dict]:
     if len(inputs) > MAX_INPUT:
         raise ValueError("Input exceeds bounded batch")
-    references = set()
-    rows = []
-    for item in inputs:
-        row = join_one(item, inspect, route)
-        key = row["obligation_ref"]
-        if key in references:
-            raise ValueError("Duplicate obligation_ref")
-        references.add(key)
-        rows.append(row)
-    return sorted(rows, key=lambda item: item["obligation_ref"])
+    # Check all identities before touching the provider's existing route store.
+    normalized = [normalize(item) for item in inputs]
+    references = {item["obligation_ref"] for item in normalized}
+    if len(references) != len(normalized):
+        raise ValueError("Duplicate obligation_ref")
+    return [join_one(item, route) for item in
+            sorted(normalized, key=lambda item: item["obligation_ref"])]
 
 
-def _tools():
+def _route_tool():
     from itir_mcp.formal_tools import get_formal_tools
-    operations = {spec.name: invoke for spec, invoke in get_formal_tools()}
-    return operations["itir.formal.inspect"], operations["itir.formal.route"]
-
+    return next(invoke for spec, invoke in get_formal_tools()
+                if spec.name == "itir.formal.route")
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -133,8 +151,7 @@ def main(argv=None) -> int:
         if not isinstance(parsed, dict):
             raise ValueError(f"Expected JSON object at line {line}")
         inputs.append(parsed)
-    inspect, route = _tools()
-    result = run(inputs, inspect, route)
+    result = run(inputs, _route_tool())
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text("".join(json.dumps(item, sort_keys=True) + "\n"
                                    for item in result), encoding="utf-8")
