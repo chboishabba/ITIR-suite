@@ -15,6 +15,7 @@ from .docstore_tools import get_docstore_tools
 from .export_tools import get_export_tools
 from .frontier_tools import get_frontier_tools
 from .formal_tools import get_formal_tools
+from .gwb_referee_adapter import verify_gwb_domain
 from .formal_receipt_store import default_receipt_store
 from .guardrails import safe_tool_call
 from .governance_tools import get_governance_tools
@@ -151,6 +152,7 @@ def build_default_registry(
     for spec, handler in get_formal_tools(
         referee_context=local_referee_context,
         verified_receipt_writer=write_referee_receipt if local_referee_context is not None else None,
+        independent_domain_verifier=verify_gwb_domain if local_referee_context is not None else None,
     ):
         registry.register(spec, handler)
     for spec, handler in get_frontier_tools():
